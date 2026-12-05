@@ -54,10 +54,12 @@ function migrate(PDO $p): void {
     body TEXT NOT NULL, reply TEXT NULL, created INT NOT NULL, UNIQUE (vendor_id, user_id))$tail");
   $p->exec("CREATE TABLE IF NOT EXISTS wt_photos (id $id, vendor_id $ref NOT NULL, file VARCHAR(120) NOT NULL,
     title VARCHAR(80) NOT NULL DEFAULT '', caption VARCHAR(200) NOT NULL DEFAULT '', pos INT NOT NULL DEFAULT 0, created INT NOT NULL)$tail");
-  foreach (['logo', 'cover'] as $col) {
+  foreach (['logo' => "VARCHAR(120) NOT NULL DEFAULT ''", 'cover' => "VARCHAR(120) NOT NULL DEFAULT ''", 'fbok' => 'TINYINT NOT NULL DEFAULT 0'] as $col => $type) {
     try { $p->query("SELECT $col FROM wt_vendors LIMIT 1"); }
-    catch (Throwable $e) { $p->exec("ALTER TABLE wt_vendors ADD COLUMN $col VARCHAR(120) NOT NULL DEFAULT ''"); }
+    catch (Throwable $e) { $p->exec("ALTER TABLE wt_vendors ADD COLUMN $col $type"); }
   }
+  $p->exec("CREATE TABLE IF NOT EXISTS wt_ext (id $id, vendor_id $ref NOT NULL, name VARCHAR(60) NOT NULL, rec TINYINT NOT NULL DEFAULT 0,
+    body TEXT NOT NULL, url VARCHAR(300) NOT NULL, rdate VARCHAR(20) NOT NULL DEFAULT '', status VARCHAR(10) NOT NULL DEFAULT 'pending', created INT NOT NULL)$tail");
   $p->exec("CREATE TABLE IF NOT EXISTS wt_hits (k VARCHAR(120) NOT NULL, t INT NOT NULL)$tail");
 }
 
@@ -158,6 +160,16 @@ function saveImage(array $f, int $vendorId, int $max = 2000): string {
   return $name;
 }
 function brandUrls(array $v): array { foreach (['logo', 'cover'] as $c) { $v[$c] = !empty($v[$c]) ? upUrl() . '/' . $v[$c] : ''; } return $v; }
+const MAX_EXT = 10;
+function shortName(string $n): string { $p = preg_split('/\s+/u', trim($n)); return $p[0] . (isset($p[1]) ? ' ' . mb_substr($p[1], 0, 1) . '.' : ''); }
+function extOf(array $vendorIds, bool $public): array {
+  if (!$vendorIds) return [];
+  $in = implode(',', array_fill(0, count($vendorIds), '?'));
+  $st = db()->prepare("SELECT id,vendor_id,name,rec,body,url,rdate,status FROM wt_ext WHERE vendor_id IN ($in)" . ($public ? " AND status='approved'" : '') . ' ORDER BY id');
+  $st->execute(array_values($vendorIds)); $r = $st->fetchAll();
+  if ($public) foreach ($r as &$x) { $x['name'] = shortName($x['name']); unset($x['status']); }
+  return $r;
+}
 function dropPhotoFile(string $file): void { $p = upDir() . '/' . $file; if (preg_match('~^v\d+/[a-f0-9]{20}\.jpg$~', $file) && is_file($p)) @unlink($p); }
 
 $a = $_GET['a'] ?? '';
@@ -172,14 +184,14 @@ switch ($a) {
 case 'me':
   $u = me(); $v = null;
   if ($u && $u['role'] === 'vendor') { $st = db()->prepare('SELECT * FROM wt_vendors WHERE user_id=?'); $st->execute([$u['id']]); $v = $st->fetch() ?: null; if ($v) $v = brandUrls($v); }
-  out(['user' => $u ? ['name' => $u['name'], 'email' => $u['email'], 'role' => $u['role']] : null, 'vendor' => $v, 'photos' => $v ? photosOf([$v['id']]) : [], 'max_photos' => MAX_PHOTOS]);
+  out(['user' => $u ? ['name' => $u['name'], 'email' => $u['email'], 'role' => $u['role']] : null, 'vendor' => $v, 'photos' => $v ? photosOf([$v['id']]) : [], 'max_photos' => MAX_PHOTOS, 'ext' => $v ? extOf([$v['id']], false) : [], 'max_ext' => MAX_EXT]);
 
 case 'vendors':
   $p = db();
   $vs = array_map('brandUrls', $p->query("SELECT id,name,category,district,price,whatsapp,styles,about,fb,logo,cover FROM wt_vendors WHERE status='approved' ORDER BY id")->fetchAll());
   $rs = $p->query("SELECT r.id,r.vendor_id,r.rating,r.s1,r.s2,r.s3,r.s4,r.body,r.reply,r.created,u.name FROM wt_reviews r JOIN wt_users u ON u.id=r.user_id JOIN wt_vendors v ON v.id=r.vendor_id WHERE v.status='approved' ORDER BY r.created DESC")->fetchAll();
   foreach ($rs as &$r) { $r['name'] = explode(' ', trim($r['name']))[0]; } unset($r);
-  out(['vendors' => $vs, 'reviews' => $rs, 'photos' => photosOf(array_column($vs, 'id'))]);
+  out(['vendors' => $vs, 'reviews' => $rs, 'photos' => photosOf(array_column($vs, 'id')), 'ext' => extOf(array_column($vs, 'id'), true)]);
 
 case 'register':
   if (!$isPost) fail('Bad request.', 405);
@@ -271,7 +283,7 @@ case 'vendor_save':
 
 case 'review_add':
   if (!$isPost) fail('Bad request.', 405);
-  $u = need('customer', 'admin'); limit('review', 10, 3600);
+  $u = need('customer'); limit('review', 10, 3600);
   $vid = (int)($b['vendor'] ?? 0); $sc = array_map('intval', (array)($b['scores'] ?? []));
   $text = mb_substr(trim((string)($b['text'] ?? '')), 0, 1000);
   if (count($sc) !== 4 || min($sc) < 1 || max($sc) > 5) fail('Please rate all four parts from 1 to 5.');
@@ -298,7 +310,7 @@ case 'admin':
   $vs = $p->query("SELECT v.*, u.email, u.verified FROM wt_vendors v JOIN wt_users u ON u.id=v.user_id ORDER BY (v.status='pending') DESC, v.created DESC")->fetchAll(); $vs = array_map('brandUrls', $vs);
   $rs = $p->query('SELECT r.id,r.rating,r.body,r.created,u.name,u.email,v.name AS vendor FROM wt_reviews r JOIN wt_users u ON u.id=r.user_id JOIN wt_vendors v ON v.id=r.vendor_id ORDER BY r.created DESC LIMIT 200')->fetchAll();
   $n = $p->query('SELECT role, COUNT(*) c FROM wt_users GROUP BY role')->fetchAll();
-  out(['vendors' => $vs, 'reviews' => $rs, 'users' => $n, 'photos' => photosOf(array_column($vs, 'id'))]);
+  out(['vendors' => $vs, 'reviews' => $rs, 'users' => $n, 'photos' => photosOf(array_column($vs, 'id')), 'ext' => extOf(array_column($vs, 'id'), false)]);
 
 case 'admin_vendor':
   if (!$isPost) fail('Bad request.', 405);
@@ -344,6 +356,45 @@ case 'brand_delete':
   else fail('Not allowed.', 403);
   db()->prepare("UPDATE wt_vendors SET $kind='' WHERE id=?")->execute([$v['id']]);
   if (!empty($v[$kind])) dropPhotoFile($v[$kind]);
+  out(['ok' => true]);
+
+case 'ext_add':
+  if (!$isPost) fail('Bad request.', 405);
+  $u = me(); if (!$u) fail('Please log in first.', 401);
+  if ($u['role'] === 'admin') { $st = db()->prepare('SELECT * FROM wt_vendors WHERE id=?'); $st->execute([(int)($b['vendor'] ?? 0)]); $v = $st->fetch(); if (!$v) fail('Vendor not found.', 404); }
+  elseif ($u['role'] === 'vendor') { $v = myVendor($u); if (!(int)$v['fbok']) fail('Facebook reviews are not turned on for your profile yet.', 403); limit('ext', 40, 3600); }
+  else fail('Not allowed.', 403);
+  $st = db()->prepare('SELECT COUNT(*) FROM wt_ext WHERE vendor_id=?'); $st->execute([$v['id']]);
+  if ((int)$st->fetchColumn() >= MAX_EXT) fail('You can add up to ' . MAX_EXT . ' Facebook reviews. Delete one to add another.');
+  $name = s($b['name'] ?? '', 60); $body = mb_substr(trim((string)($b['text'] ?? '')), 0, 1500); $url = s($b['url'] ?? '', 300);
+  $rec = max(0, min(5, (int)($b['rec'] ?? 0))); $rdate = s($b['date'] ?? '', 20);
+  if (mb_strlen($name) < 2) fail("Please enter the reviewer's name.");
+  if (mb_strlen($body) < 5) fail('Please paste the review text.');
+  if (!preg_match('~^https://([a-z]+\.)?facebook\.com/\S+$~i', $url)) fail('Please paste the link to the review on Facebook (it starts with https://www.facebook.com/).');
+  db()->prepare('INSERT INTO wt_ext (vendor_id,name,rec,body,url,rdate,status,created) VALUES (?,?,?,?,?,?,?,?)')
+    ->execute([$v['id'], $name, $rec, $body, $url, $rdate, $u['role'] === 'admin' ? 'approved' : 'pending', time()]);
+  if ($u['role'] === 'vendor' && !empty($CFG['admin_email'])) mailto($CFG['admin_email'], 'Facebook review to check: ' . $v['name'], "{$v['name']} added a Facebook review by $name.\nOriginal: $url\n\nApprove it in the admin page: " . site() . "/#admin");
+  out(['ok' => true, 'message' => $u['role'] === 'admin' ? 'Added.' : 'Added. It shows on your page after WedTrust checks it against Facebook.']);
+
+case 'ext_delete':
+  if (!$isPost) fail('Bad request.', 405);
+  $u = me(); if (!$u) fail('Please log in first.', 401);
+  if ($u['role'] === 'admin') db()->prepare('DELETE FROM wt_ext WHERE id=?')->execute([(int)($b['id'] ?? 0)]);
+  elseif ($u['role'] === 'vendor') { $v = myVendor($u); db()->prepare('DELETE FROM wt_ext WHERE id=? AND vendor_id=?')->execute([(int)($b['id'] ?? 0), $v['id']]); }
+  else fail('Not allowed.', 403);
+  out(['ok' => true]);
+
+case 'admin_ext':
+  if (!$isPost) fail('Bad request.', 405);
+  need('admin'); $st = (string)($b['status'] ?? '');
+  if (!in_array($st, ['approved', 'pending'], true)) fail('Bad status.');
+  db()->prepare('UPDATE wt_ext SET status=? WHERE id=?')->execute([$st, (int)($b['id'] ?? 0)]);
+  out(['ok' => true]);
+
+case 'admin_fbok':
+  if (!$isPost) fail('Bad request.', 405);
+  need('admin');
+  db()->prepare('UPDATE wt_vendors SET fbok=? WHERE id=?')->execute([empty($b['on']) ? 0 : 1, (int)($b['id'] ?? 0)]);
   out(['ok' => true]);
 
 case 'photo_save':
