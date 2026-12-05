@@ -7,3 +7,4 @@ deployment:
     - /bin/cp api/index.php ${DEPLOYPATH}api/index.php
     - /bin/cp .htaccess $DEPLOYPATH
     - /bin/cp og-image.png $DEPLOYPATH
+    - /bin/cp favicon.ico favicon.svg apple-touch-icon.png $DEPLOYPATH
