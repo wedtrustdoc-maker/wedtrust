@@ -5,3 +5,4 @@ deployment:
     - /bin/cp index.html $DEPLOYPATH
     - /bin/mkdir -p ${DEPLOYPATH}api
     - /bin/cp api/index.php ${DEPLOYPATH}api/index.php
+    - /bin/cp .htaccess $DEPLOYPATH
