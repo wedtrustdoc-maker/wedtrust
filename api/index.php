@@ -61,6 +61,9 @@ function migrate(PDO $p): void {
   $p->exec("CREATE TABLE IF NOT EXISTS wt_ext (id $id, vendor_id $ref NOT NULL, name VARCHAR(60) NOT NULL, rec TINYINT NOT NULL DEFAULT 0,
     body TEXT NOT NULL, url VARCHAR(300) NOT NULL, rdate VARCHAR(20) NOT NULL DEFAULT '', status VARCHAR(10) NOT NULL DEFAULT 'pending', created INT NOT NULL)$tail");
   $p->exec("CREATE TABLE IF NOT EXISTS wt_hits (k VARCHAR(120) NOT NULL, t INT NOT NULL)$tail");
+  $p->exec("CREATE TABLE IF NOT EXISTS wt_ads (id $id, vendor_id $ref NOT NULL, title VARCHAR(60) NOT NULL, body VARCHAR(160) NOT NULL DEFAULT '',
+    cta VARCHAR(10) NOT NULL DEFAULT 'profile', image VARCHAR(120) NOT NULL, status VARCHAR(10) NOT NULL DEFAULT 'pending',
+    ends INT NOT NULL DEFAULT 0, views INT NOT NULL DEFAULT 0, clicks INT NOT NULL DEFAULT 0, created INT NOT NULL)$tail");
 }
 
 function body(): array { $j = json_decode(file_get_contents('php://input') ?: '{}', true); return is_array($j) ? $j : []; }
@@ -170,6 +173,25 @@ function extOf(array $vendorIds, bool $public): array {
   if ($public) foreach ($r as &$x) { $x['name'] = shortName($x['name']); unset($x['status']); }
   return $r;
 }
+const MAX_ADS = 3;
+/* Live ads: approved, not ended, from approved vendors. Shown on the public site marked "Sponsored". */
+function liveAds(): array {
+  $st = db()->prepare("SELECT a.id,a.vendor_id,a.title,a.body,a.cta,a.image FROM wt_ads a JOIN wt_vendors v ON v.id=a.vendor_id WHERE a.status='approved' AND v.status='approved' AND (a.ends=0 OR a.ends>?)");
+  $st->execute([time()]); $r = $st->fetchAll();
+  foreach ($r as &$x) { $x['url'] = upUrl() . '/' . $x['image']; unset($x['image']); } unset($x);
+  shuffle($r); return $r;
+}
+function adsOf(?int $vendorId): array {
+  $sql = 'SELECT a.*, v.name AS vendor, v.category FROM wt_ads a JOIN wt_vendors v ON v.id=a.vendor_id' . ($vendorId ? ' WHERE a.vendor_id=?' : '') . ' ORDER BY (a.status=\'pending\') DESC, a.created DESC';
+  $st = db()->prepare($sql); $st->execute($vendorId ? [$vendorId] : []); $r = $st->fetchAll();
+  foreach ($r as &$x) { $x['url'] = upUrl() . '/' . $x['image']; unset($x['image']); } unset($x);
+  return $r;
+}
+function adFields(array $b): array {
+  $f = ['title' => s($b['title'] ?? '', 60), 'body' => s($b['body'] ?? '', 160), 'cta' => ($b['cta'] ?? '') === 'whatsapp' ? 'whatsapp' : 'profile'];
+  if (mb_strlen($f['title']) < 3) fail('Please write a short headline for your ad.');
+  return $f;
+}
 function dropPhotoFile(string $file): void { $p = upDir() . '/' . $file; if (preg_match('~^v\d+/[a-f0-9]{20}\.jpg$~', $file) && is_file($p)) @unlink($p); }
 
 $a = $_GET['a'] ?? '';
@@ -184,14 +206,14 @@ switch ($a) {
 case 'me':
   $u = me(); $v = null;
   if ($u && $u['role'] === 'vendor') { $st = db()->prepare('SELECT * FROM wt_vendors WHERE user_id=?'); $st->execute([$u['id']]); $v = $st->fetch() ?: null; if ($v) $v = brandUrls($v); }
-  out(['user' => $u ? ['name' => $u['name'], 'email' => $u['email'], 'role' => $u['role']] : null, 'vendor' => $v, 'photos' => $v ? photosOf([$v['id']]) : [], 'max_photos' => MAX_PHOTOS, 'ext' => $v ? extOf([$v['id']], false) : [], 'max_ext' => MAX_EXT]);
+  out(['user' => $u ? ['name' => $u['name'], 'email' => $u['email'], 'role' => $u['role']] : null, 'vendor' => $v, 'photos' => $v ? photosOf([$v['id']]) : [], 'max_photos' => MAX_PHOTOS, 'ext' => $v ? extOf([$v['id']], false) : [], 'max_ext' => MAX_EXT, 'ads' => $v ? adsOf((int)$v['id']) : [], 'max_ads' => MAX_ADS]);
 
 case 'vendors':
   $p = db();
   $vs = array_map('brandUrls', $p->query("SELECT id,name,category,district,price,whatsapp,styles,about,fb,logo,cover FROM wt_vendors WHERE status='approved' ORDER BY id")->fetchAll());
   $rs = $p->query("SELECT r.id,r.vendor_id,r.rating,r.s1,r.s2,r.s3,r.s4,r.body,r.reply,r.created,u.name FROM wt_reviews r JOIN wt_users u ON u.id=r.user_id JOIN wt_vendors v ON v.id=r.vendor_id WHERE v.status='approved' ORDER BY r.created DESC")->fetchAll();
   foreach ($rs as &$r) { $r['name'] = explode(' ', trim($r['name']))[0]; } unset($r);
-  out(['vendors' => $vs, 'reviews' => $rs, 'photos' => photosOf(array_column($vs, 'id')), 'ext' => extOf(array_column($vs, 'id'), true)]);
+  out(['vendors' => $vs, 'reviews' => $rs, 'photos' => photosOf(array_column($vs, 'id')), 'ext' => extOf(array_column($vs, 'id'), true), 'ads' => liveAds()]);
 
 case 'register':
   if (!$isPost) fail('Bad request.', 405);
@@ -310,7 +332,7 @@ case 'admin':
   $vs = $p->query("SELECT v.*, u.email, u.verified FROM wt_vendors v JOIN wt_users u ON u.id=v.user_id ORDER BY (v.status='pending') DESC, v.created DESC")->fetchAll(); $vs = array_map('brandUrls', $vs);
   $rs = $p->query('SELECT r.id,r.rating,r.body,r.created,u.name,u.email,v.name AS vendor FROM wt_reviews r JOIN wt_users u ON u.id=r.user_id JOIN wt_vendors v ON v.id=r.vendor_id ORDER BY r.created DESC LIMIT 200')->fetchAll();
   $n = $p->query('SELECT role, COUNT(*) c FROM wt_users GROUP BY role')->fetchAll();
-  out(['vendors' => $vs, 'reviews' => $rs, 'users' => $n, 'photos' => photosOf(array_column($vs, 'id')), 'ext' => extOf(array_column($vs, 'id'), false)]);
+  out(['vendors' => $vs, 'reviews' => $rs, 'users' => $n, 'photos' => photosOf(array_column($vs, 'id')), 'ext' => extOf(array_column($vs, 'id'), false), 'ads' => adsOf(null)]);
 
 case 'admin_vendor':
   if (!$isPost) fail('Bad request.', 405);
@@ -424,6 +446,56 @@ case 'photo_delete':
   else fail('Not allowed.', 403);
   $ph = $st->fetch(); if (!$ph) fail('Photo not found.', 404);
   db()->prepare('DELETE FROM wt_photos WHERE id=?')->execute([$pid]); dropPhotoFile($ph['file']);
+  out(['ok' => true]);
+
+case 'ad_add':
+  if (!$isPost) fail('Bad request.', 405);
+  $u = need('vendor'); $v = myVendor($u); limit('ad', 20, 3600);
+  $f = adFields($b);
+  if (empty($b['own'])) fail('Please confirm the photo is your own work.');
+  $st = db()->prepare('SELECT COUNT(*) FROM wt_ads WHERE vendor_id=?'); $st->execute([$v['id']]);
+  if ((int)$st->fetchColumn() >= MAX_ADS) fail('You can have up to ' . MAX_ADS . ' ads. Delete one to add another.');
+  if (empty($_FILES['photo'])) fail('Please choose a photo for your ad.');
+  $file = saveImage($_FILES['photo'], (int)$v['id'], 1200);
+  db()->prepare('INSERT INTO wt_ads (vendor_id,title,body,cta,image,status,created) VALUES (?,?,?,?,?,?,?)')
+    ->execute([$v['id'], $f['title'], $f['body'], $f['cta'], $file, 'pending', time()]);
+  if (!empty($CFG['admin_email'])) mailto($CFG['admin_email'], 'New ad to check: ' . $v['name'], "{$v['name']} sent a new ad: {$f['title']}\n\nApprove it in the admin page: " . site() . "/#admin");
+  out(['ok' => true, 'message' => 'Ad sent. It shows on WedTrust after we check it.']);
+
+case 'ad_save':
+  if (!$isPost) fail('Bad request.', 405);
+  $u = need('vendor'); $v = myVendor($u); $f = adFields($b);
+  $st = db()->prepare("UPDATE wt_ads SET title=?, body=?, cta=?, status='pending' WHERE id=? AND vendor_id=?");
+  $st->execute([$f['title'], $f['body'], $f['cta'], (int)($b['id'] ?? 0), $v['id']]);
+  if (!$st->rowCount()) fail('Ad not found.', 404);
+  out(['ok' => true, 'message' => 'Saved. WedTrust checks the change before it shows again.']);
+
+case 'ad_delete':
+  if (!$isPost) fail('Bad request.', 405);
+  $u = me(); if (!$u) fail('Please log in first.', 401);
+  $aid = (int)($b['id'] ?? 0);
+  if ($u['role'] === 'admin') { $st = db()->prepare('SELECT * FROM wt_ads WHERE id=?'); $st->execute([$aid]); }
+  elseif ($u['role'] === 'vendor') { $v = myVendor($u); $st = db()->prepare('SELECT * FROM wt_ads WHERE id=? AND vendor_id=?'); $st->execute([$aid, $v['id']]); }
+  else fail('Not allowed.', 403);
+  $ad = $st->fetch(); if (!$ad) fail('Ad not found.', 404);
+  db()->prepare('DELETE FROM wt_ads WHERE id=?')->execute([$aid]); dropPhotoFile($ad['image']);
+  out(['ok' => true]);
+
+case 'admin_ad':
+  if (!$isPost) fail('Bad request.', 405);
+  need('admin'); $st = (string)($b['status'] ?? '');
+  if (!in_array($st, ['approved', 'rejected', 'pending'], true)) fail('Bad status.');
+  $days = max(0, min(366, (int)($b['days'] ?? 0)));
+  db()->prepare('UPDATE wt_ads SET status=?, ends=? WHERE id=?')->execute([$st, $st === 'approved' && $days ? time() + $days * 86400 : 0, (int)($b['id'] ?? 0)]);
+  out(['ok' => true]);
+
+case 'ad_stat':
+  if (!$isPost) fail('Bad request.', 405);
+  limit('adstat', 300, 3600);
+  $seen = array_slice(array_unique(array_map('intval', (array)($b['seen'] ?? []))), 0, 6);
+  $up = db()->prepare("UPDATE wt_ads SET views=views+1 WHERE id=? AND status='approved'");
+  foreach ($seen as $sid) $up->execute([$sid]);
+  if (!empty($b['click'])) db()->prepare("UPDATE wt_ads SET clicks=clicks+1 WHERE id=? AND status='approved'")->execute([(int)$b['click']]);
   out(['ok' => true]);
 
 default:
