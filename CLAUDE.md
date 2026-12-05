@@ -1,0 +1,69 @@
+# WedTrust.lk
+
+Sri Lankan wedding vendor directory and review site. Live at https://wedtrust.lk.
+Owner: Jay (WedTrust.lk Team). He is not a developer. **Reply to him in simple Singlish
+(Sinhala written in English letters)**, short and step by step, unless he writes in English.
+
+## How the site is built
+
+No framework and no build step. Three parts:
+
+| Path | What it is |
+| --- | --- |
+| `index.html` | The whole front end: HTML, CSS and vanilla JS in one file, about 2 MB because 13 photos are embedded as base64. Pages are hash routes (`#home`, `#vendors`, `#vendor-<id>`, `#review-<id>`, `#join`, `#dashboard`, `#account`, `#admin`, `#planner`, `#protect`, `#legal`, ...). |
+| `api/index.php` | The whole back end: one PHP file, JSON API called as `/api/?a=<action>`. Uses PDO; MySQL on the host, SQLite for local tests. Creates and migrates its own tables on first request (`migrate()`), so new columns are added there with a safe `ALTER TABLE` guarded by a `SELECT` check. |
+| `.cpanel.yml` | Deploy script that cPanel runs. It copies files into `/home/wedtrust/public_html/`. |
+| `.htaccess` | Forces `https://wedtrust.lk` (no www, no http). |
+| `og-image.png`, `favicon.*`, `apple-touch-icon.png` | Share preview and site icons. |
+| `config.sample.php` | Template for the server settings file. |
+
+Data tables (all prefixed `wt_`): `wt_users` (role customer, vendor or admin), `wt_vendors`
+(status pending, approved or rejected; `logo`, `cover`, `fbok`), `wt_reviews` (one per couple
+per vendor, four 1–5 scores), `wt_photos` (vendor album, max 12), `wt_ext` (Facebook reviews,
+max 10 per vendor, need admin approval), `wt_hits` (rate limiting).
+
+Uploaded photos go to `public_html/uploads/v<vendorId>/` on the server. That folder is not in
+git and must never be deleted by a deploy.
+
+### Front-end notes
+- In JS, `V` is the approved vendor list (array records: `[name, category, district, price, 0, 0, verified, styles, about, whatsapp, photos[], id, fb, logo, cover]`), `VID[i]` the vendor id, `IX[id]` the index, `L[i]` WedTrust reviews, `EXT[i]` Facebook reviews, `ME` the logged-in user, `MV` the logged-in vendor. `load()` fetches `vendors` and `me` from the API, then pages render.
+- Every value from the API is untrusted text: always pass it through `esc()` before putting it in HTML.
+- The site supports light and dark mode (CSS variables in `:root`) and must work at 360 px wide. Check both after any UI change.
+- **Never rewrite `index.html` whole.** It is 2 MB of mostly base64. Make targeted edits (exact string replacements) and run `node --check` on the extracted `<script>` afterwards.
+
+## Deploying (how changes go live)
+
+1. Commit to `main` on GitHub (`wedtrustdoc-maker/wedtrust`). From a branch, open a PR and Jay merges it.
+2. Jay opens cPanel → Git Version Control → `wedtrust` → Manage → Pull or Deploy → **Update from Remote**, then **Deploy HEAD Commit**.
+3. When you finish, tell Jay these two steps and the short commit SHA to look for.
+
+**Any new file that must be on the live site has to be added to `.cpanel.yml`**, or it will not be deployed.
+
+## Server settings (secret)
+
+The real settings file is `/home/wedtrust/wedtrust_config.php` on the server, outside
+`public_html` and outside git. It holds the MySQL name, user and password, `site_url`,
+`mail_from` (`noreply@wedtrust.lk`) and `admin_email`. Never put real passwords, tokens or that
+file in the repo, and never ask Jay to paste a password into chat.
+
+## Testing locally
+
+```bash
+mkdir -p /tmp/wt && cat > /tmp/wt/cfg.php <<'EOF'
+<?php return ['db_dsn'=>'sqlite:/tmp/wt/db.sqlite','site_url'=>'http://127.0.0.1:8099',
+'mail_from'=>'noreply@wedtrust.lk','admin_email'=>'admin@x.lk','mail_log'=>'/tmp/wt/mail.log','secure_cookie'=>false];
+EOF
+WT_CONFIG=/tmp/wt/cfg.php php -S 127.0.0.1:8099   # run from the repo root
+```
+
+Emails are written to `/tmp/wt/mail.log` instead of being sent, so you can open the
+confirmation links from there. Register `admin@x.lk` to get the admin page. Delete the local
+`uploads/` folder before committing.
+
+## Rules for content and features
+
+- **Reviews must stay honest.** WedTrust reviews come only from couple accounts with a confirmed email, one per vendor. Never create, import or edit reviews to look like WedTrust reviews. Facebook reviews are shown only in their own section, marked "From Facebook", with first name and initial, a link to the original, and they are not counted in the WedTrust rating.
+- Do not show stock photos or made-up numbers on real vendor profiles.
+- Site text says registration is free with no commission. If pricing changes, update the site text, the vendor messages and the legal page together.
+- Vendor names can be in Sinhala; keep UTF-8 everywhere.
+- Keep the existing look: burgundy `#560e1b`, gold `#e3bd6a` / `#c9a24d`, beige backgrounds, Cormorant Garamond headings, Jost body text.
