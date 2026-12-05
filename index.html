@@ -294,6 +294,16 @@ h3.sec{font-size:clamp(30px,4.4vw,52px);margin:0}
 .bm{display:flex;gap:14px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding:12px 0}
 .bm .pv{flex:none;background:var(--goldbg) center/cover;border:1px solid var(--line)}
 @media(max-width:600px){.vp-id{flex-direction:column;align-items:flex-start;gap:8px;margin-top:-48px;padding:0 16px 14px}.vp-name{padding-top:0}.vp-logo{width:92px;height:92px;font-size:36px}.vp-act{padding:0 16px 16px}.rs{grid-template-columns:1fr}.rs-row{grid-template-columns:104px 1fr 28px}.sl-nav{width:38px;height:38px}}
+
+/* home reviews */
+.hrv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:0 0 10px}
+.hr{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:20px 22px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.hr blockquote{margin:0;font-size:16px;line-height:1.55;color:var(--ink);display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.hr blockquote::before{content:"\201C";font-family:"Cormorant Garamond",Georgia,serif;font-size:44px;line-height:0;vertical-align:-16px;margin-right:4px;color:var(--gold2)}
+.hr figcaption{margin-top:auto;font-size:14px;color:var(--mute)}
+.hr figcaption b{color:var(--ink)}
+.hr figcaption a{color:var(--gold);font-weight:600}
+@media(max-width:900px){.hrv{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(260px,82%);overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}.hr{scroll-snap-align:start}}
 </style>
 </head>
 <body>
@@ -321,7 +331,7 @@ function load(){return Promise.all([api("vendors"),api("me")]).then(function(x){
 (d.vendors||[]).forEach(function(r){IX[r.id]=V.length;VID.push(r.id);V.push([r.name,r.category,r.district,+r.price,0,0,1,r.styles||"",r.about||"",r.whatsapp,[],r.id,r.fb||"",r.logo||"",r.cover||""])});
 EXT={};(d.ext||[]).forEach(function(r){var i=IX[r.vendor_id];if(i!==undefined)(EXT[i]=EXT[i]||[]).push(r)});
 (d.photos||[]).forEach(function(p){var i=IX[p.vendor_id];if(i!==undefined)V[i][10].push([p.title||"",p.caption||"",p.url,p.id])});
-(d.reviews||[]).forEach(function(r){var i=IX[r.vendor_id];if(i===undefined)return;(L[i]=L[i]||[]).push([r.name,+r.rating,r.body,new Date(r.created*1000).toLocaleDateString("en-GB",{month:"short",year:"numeric"}),"ok",[+r.s1,+r.s2,+r.s3,+r.s4],r.reply||"",4,r.id])});
+(d.reviews||[]).forEach(function(r){var i=IX[r.vendor_id];if(i===undefined)return;(L[i]=L[i]||[]).push([r.name,+r.rating,r.body,new Date(r.created*1000).toLocaleDateString("en-GB",{month:"short",year:"numeric"}),"ok",[+r.s1,+r.s2,+r.s3,+r.s4],r.reply||"",4,r.id,+r.created])});
 ME=m.user||null;MV=m.vendor||null;MP=m.photos||[];MAXP=m.max_photos||12;MEXT=m.ext||[];MAXE=m.max_ext||10;var n=$("nacc");if(n)n.textContent=ME?"My account":"Log in"})}
 function tags(v){return v[7]?v[7].split(","):[]}
 var RP=[];
@@ -396,6 +406,11 @@ c.addEventListener("click",function(e){var t=e.target.closest("[data-cv]");if(!t
 c.addEventListener("mouseenter",function(){CH=true});c.addEventListener("mouseleave",function(){CH=false});c.addEventListener("focusin",function(){CH=true});c.addEventListener("focusout",function(){CH=false});
 var sx=0,sy=0;c.addEventListener("pointerdown",function(e){sx=e.clientX;sy=e.clientY});c.addEventListener("pointerup",function(e){var dx=e.clientX-sx,dy=e.clientY-sy;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)){covGo(CI+(dx<0?1:-1));covPlay()}});
 c.addEventListener("keydown",function(e){if(e.key=="ArrowLeft"){covGo(CI-1);covPlay()}if(e.key=="ArrowRight"){covGo(CI+1);covPlay()}})}
+function homeReviews(){var a=[];Object.keys(L).forEach(function(k){(L[k]||[]).forEach(function(r){if(V[k])a.push([+k,r])})});a.sort(function(x,y){return (y[1][9]||0)-(x[1][9]||0)});
+var c=a.slice(0,6).map(function(x){var i=x[0],r=x[1];return '<figure class="hr"><div class="vp-stars" aria-label="'+r[1].toFixed(1)+' out of 5">'+stars(r[1])+'</div><blockquote>'+esc(r[2])+'</blockquote><figcaption><b>'+esc(r[0])+'</b> <span class="tag">Registered couple</span><br>on <a href="#vendor-'+VID[i]+'">'+esc(V[i][0])+'</a> · '+esc(V[i][1])+'</figcaption></figure>'});
+if(c.length<6)Object.keys(EXT).forEach(function(k){(EXT[k]||[]).forEach(function(r){if(c.length<6&&V[k])c.push('<figure class="hr"><div>'+recTxt(r)+'</div><blockquote>'+esc(r.body)+'</blockquote><figcaption><b>'+esc(r.name)+'</b> <span class="tag">From Facebook</span><br>on <a href="#vendor-'+VID[k]+'">'+esc(V[k][0])+'</a> · '+esc(V[k][1])+'</figcaption></figure>')})});
+if(!c.length)return '';
+return '<div class="hd"><div><h3 class="sec">What couples are saying</h3><p>Real words from real weddings.</p></div><a class="lnk" href="#review">Write a review</a></div><div class="hrv">'+c.join("")+'</div>'}
 function home(){
 var rv=V.filter(function(v,i){return cnt(i)>0}),avg=V.length&&rv.length?(V.reduce(function(a,v,i){return a+(cnt(i)?rate(i):0)},0)/rv.length).toFixed(1):"";
 var top=V.map(function(v,i){return i}).filter(function(i){return cnt(i)>0}).sort(function(a,b){return rate(b)-rate(a)}).slice(0,3);
@@ -416,6 +431,7 @@ h+='</div>';
 var pos=["50% 40%","24% 50%","50% 40%"];
 if(top.length)h+='<div class="hd"><div><h3 class="sec">Top rated vendors</h3><p>Ranked by reviews from real couples.</p></div><a class="lnk" href="#vendors">See all</a></div><div class="vg">'
 +top.map(function(i,n){var v=V[i];return '<a class="vc" href="#vendor-'+VID[i]+'"><span class="vi" style="background:'+grad(i)+'">'+((v[14]||v[10][0])?'<img src="'+esc(v[14]||v[10][0][2])+'" alt="" loading="lazy">':'')+(v[6]?'<em class="tg">Verified</em>':'')+'</span><span class="vt"><b>'+esc(v[0])+'</b><small>'+v[1]+', '+v[2]+'</small><span class="vm"><span>★ '+rate(i).toFixed(1)+' ('+cnt(i)+')</span><span>'+pt(v,0)+'</span></span></span></a>'}).join("")+'</div>';
+h+=homeReviews();
 h+='<section class="pt"><h3 class="sec">Photos and videos delivered on time, or we step in</h3><p class="sub">Book a verified photographer or videographer with WedTrust Protect. Track every delivery, and we follow up if a deadline is missed.</p><a class="go" href="#protect">How Protect works</a></section>';
 h+='<div class="hd"><div><h3 class="sec">Moments worth trusting</h3></div></div><div class="mos">'+[["head","Bride under a veil holding white roses"],["arch","Couple kissing beneath fireworks"],["bw","Black and white portrait of a laughing couple"],["hands","Bride in white saree on a staircase, in black and white"]].map(function(k,n){return im(k[0],"m"+(n+1),k[1])}).join("")+'</div>';
 if(RP.length)h+='<blockquote class="q">“'+RP[0][2]+'”<cite>'+RP[0][0]+' · Verified booking</cite></blockquote>';
