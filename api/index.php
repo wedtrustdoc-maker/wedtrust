@@ -1,0 +1,261 @@
+<?php
+/*
+ * WedTrust.lk API
+ * One file, PHP 7.4+ with PDO (MySQL on the host, SQLite for local tests).
+ * Settings live OUTSIDE public_html in /home/<user>/wedtrust_config.php (see config.sample.php).
+ */
+declare(strict_types=1);
+
+$cfgFile = getenv('WT_CONFIG') ?: dirname(__DIR__, 2) . '/wedtrust_config.php';
+if (!is_file($cfgFile)) { out(['error' => 'Server is not configured yet.'], 500); }
+$CFG = require $cfgFile;
+
+const CATS = ['Venue','Photography','Videography','Decor','Makeup','Music','Cars','Attire and other'];
+const DIS = ['Ampara','Anuradhapura','Badulla','Batticaloa','Colombo','Galle','Gampaha','Hambantota','Jaffna','Kalutara','Kandy','Kegalle','Kilinochchi','Kurunegala','Mannar','Matale','Matara','Monaragala','Mullaitivu','Nuwara Eliya','Polonnaruwa','Puttalam','Ratnapura','Trincomalee','Vavuniya'];
+
+session_name('wtsid');
+session_set_cookie_params([
+  'lifetime' => 60 * 60 * 24 * 30, 'path' => '/', 'secure' => !empty($CFG['secure_cookie']),
+  'httponly' => true, 'samesite' => 'Lax',
+]);
+session_start();
+header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: no-store');
+header('X-Content-Type-Options: nosniff');
+
+function out(array $d, int $code = 200): void { http_response_code($code); header('Content-Type: application/json; charset=utf-8'); echo json_encode($d, JSON_UNESCAPED_UNICODE); exit; }
+function fail(string $m, int $code = 400): void { out(['error' => $m], $code); }
+
+function db(): PDO {
+  static $pdo = null; global $CFG;
+  if ($pdo) return $pdo;
+  $pdo = new PDO($CFG['db_dsn'], $CFG['db_user'] ?? null, $CFG['db_pass'] ?? null, [
+    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+    PDO::ATTR_EMULATE_PREPARES => false,
+  ]);
+  migrate($pdo);
+  return $pdo;
+}
+
+function migrate(PDO $p): void {
+  $my = $p->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
+  $id = $my ? 'INT UNSIGNED AUTO_INCREMENT PRIMARY KEY' : 'INTEGER PRIMARY KEY AUTOINCREMENT';
+  $ref = $my ? 'INT UNSIGNED' : 'INTEGER';
+  $tail = $my ? ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4' : '';
+  $p->exec("CREATE TABLE IF NOT EXISTS wt_users (id $id, email VARCHAR(190) NOT NULL UNIQUE, pass VARCHAR(255) NOT NULL,
+    name VARCHAR(80) NOT NULL, role VARCHAR(10) NOT NULL, verified TINYINT NOT NULL DEFAULT 0, vtoken VARCHAR(64) NULL,
+    rtoken VARCHAR(64) NULL, rexp INT NULL, created INT NOT NULL)$tail");
+  $p->exec("CREATE TABLE IF NOT EXISTS wt_vendors (id $id, user_id $ref NOT NULL UNIQUE, name VARCHAR(80) NOT NULL,
+    category VARCHAR(30) NOT NULL, district VARCHAR(30) NOT NULL, price INT NOT NULL DEFAULT 0, whatsapp VARCHAR(15) NOT NULL,
+    styles VARCHAR(200) NOT NULL DEFAULT '', about TEXT NULL, fb VARCHAR(255) NOT NULL DEFAULT '',
+    status VARCHAR(10) NOT NULL DEFAULT 'pending', created INT NOT NULL)$tail");
+  $p->exec("CREATE TABLE IF NOT EXISTS wt_reviews (id $id, vendor_id $ref NOT NULL, user_id $ref NOT NULL,
+    rating DECIMAL(3,2) NOT NULL, s1 TINYINT NOT NULL, s2 TINYINT NOT NULL, s3 TINYINT NOT NULL, s4 TINYINT NOT NULL,
+    body TEXT NOT NULL, reply TEXT NULL, created INT NOT NULL, UNIQUE (vendor_id, user_id))$tail");
+  $p->exec("CREATE TABLE IF NOT EXISTS wt_hits (k VARCHAR(120) NOT NULL, t INT NOT NULL)$tail");
+}
+
+function body(): array { $j = json_decode(file_get_contents('php://input') ?: '{}', true); return is_array($j) ? $j : []; }
+function s($v, int $max): string { $v = trim(preg_replace('/\s+/u', ' ', (string)$v)); return mb_substr($v, 0, $max); }
+function me(): ?array {
+  if (empty($_SESSION['uid'])) return null;
+  $st = db()->prepare('SELECT id,email,name,role,verified FROM wt_users WHERE id=?'); $st->execute([$_SESSION['uid']]);
+  return $st->fetch() ?: null;
+}
+function need(string ...$roles): array { $u = me(); if (!$u) fail('Please log in first.', 401); if ($roles && !in_array($u['role'], $roles, true)) fail('Not allowed.', 403); return $u; }
+function limit(string $what, int $max, int $win = 900): void {
+  $ip = $_SERVER['REMOTE_ADDR'] ?? '?'; $k = $what . ':' . $ip; $t = time(); $p = db();
+  $p->prepare('DELETE FROM wt_hits WHERE t < ?')->execute([$t - 86400]);
+  $st = $p->prepare('SELECT COUNT(*) FROM wt_hits WHERE k=? AND t>?'); $st->execute([$k, $t - $win]);
+  if ((int)$st->fetchColumn() >= $max) fail('Too many tries. Please wait 15 minutes and try again.', 429);
+  $p->prepare('INSERT INTO wt_hits (k,t) VALUES (?,?)')->execute([$k, $t]);
+}
+function site(): string { global $CFG; return rtrim($CFG['site_url'], '/'); }
+function mailto(string $to, string $subj, string $text): bool {
+  global $CFG;
+  if (!empty($CFG['mail_log'])) { file_put_contents($CFG['mail_log'], "TO: $to\nSUBJECT: $subj\n$text\n----\n", FILE_APPEND); return true; }
+  $from = $CFG['mail_from'];
+  $h = "From: WedTrust.lk <$from>\r\nReply-To: $from\r\nContent-Type: text/plain; charset=UTF-8\r\nMIME-Version: 1.0";
+  return mail($to, '=?UTF-8?B?' . base64_encode($subj) . '?=', $text, $h, '-f' . $from);
+}
+function sendVerify(string $email, string $name, string $tok): void {
+  mailto($email, 'Confirm your WedTrust.lk email', "Hi $name,\n\nPlease confirm your email to finish creating your WedTrust.lk account:\n\n" . site() . "/api/?a=verify&t=$tok\n\nIf you did not sign up, ignore this email.\n\nWedTrust.lk");
+}
+function vendorFields(array $b): array {
+  $f = [
+    'name' => s($b['business'] ?? '', 80), 'category' => (string)($b['category'] ?? ''), 'district' => (string)($b['district'] ?? ''),
+    'price' => max(0, min(100000000, (int)($b['price'] ?? 0))),
+    'whatsapp' => preg_replace('/\D/', '', (string)($b['whatsapp'] ?? '')),
+    'styles' => implode(',', array_slice(array_filter(array_map(function ($t) { return s(preg_replace('/[^\p{L}\p{N} \-]/u', '', $t), 30); }, explode(',', (string)($b['styles'] ?? '')))), 0, 8)),
+    'about' => mb_substr(trim((string)($b['about'] ?? '')), 0, 1200),
+    'fb' => s($b['fb'] ?? '', 255),
+  ];
+  if (mb_strlen($f['name']) < 2) fail('Please enter your business name.');
+  if (!in_array($f['category'], CATS, true)) fail('Please choose a category.');
+  if (!in_array($f['district'], DIS, true)) fail('Please choose a district.');
+  if (preg_match('/^0(7\d{8})$/', $f['whatsapp'], $m)) $f['whatsapp'] = '94' . $m[1];
+  if (!preg_match('/^947\d{8}$/', $f['whatsapp'])) fail('Please enter a valid WhatsApp number (07X XXX XXXX).');
+  if ($f['fb'] !== '' && !preg_match('~^https?://\S+\.\S+~', $f['fb'])) fail('Facebook or portfolio link must start with https://');
+  return $f;
+}
+
+$a = $_GET['a'] ?? '';
+$isPost = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
+// Simple CSRF guard: every write must come from our own page with our header.
+if ($isPost && ($_SERVER['HTTP_X_WEDTRUST'] ?? '') !== '1') fail('Bad request.', 403);
+$b = $isPost ? body() : [];
+
+try {
+switch ($a) {
+
+case 'me':
+  $u = me(); $v = null;
+  if ($u && $u['role'] === 'vendor') { $st = db()->prepare('SELECT * FROM wt_vendors WHERE user_id=?'); $st->execute([$u['id']]); $v = $st->fetch() ?: null; }
+  out(['user' => $u ? ['name' => $u['name'], 'email' => $u['email'], 'role' => $u['role']] : null, 'vendor' => $v]);
+
+case 'vendors':
+  $p = db();
+  $vs = $p->query("SELECT id,name,category,district,price,whatsapp,styles,about,fb FROM wt_vendors WHERE status='approved' ORDER BY id")->fetchAll();
+  $rs = $p->query("SELECT r.id,r.vendor_id,r.rating,r.s1,r.s2,r.s3,r.s4,r.body,r.reply,r.created,u.name FROM wt_reviews r JOIN wt_users u ON u.id=r.user_id JOIN wt_vendors v ON v.id=r.vendor_id WHERE v.status='approved' ORDER BY r.created DESC")->fetchAll();
+  foreach ($rs as &$r) { $r['name'] = explode(' ', trim($r['name']))[0]; } unset($r);
+  out(['vendors' => $vs, 'reviews' => $rs]);
+
+case 'register':
+  if (!$isPost) fail('Bad request.', 405);
+  limit('register', 8, 3600);
+  $role = ($b['role'] ?? '') === 'vendor' ? 'vendor' : 'customer';
+  $email = strtolower(s($b['email'] ?? '', 190)); $name = s($b['name'] ?? '', 80); $pass = (string)($b['password'] ?? '');
+  if (!filter_var($email, FILTER_VALIDATE_EMAIL)) fail('Please enter a valid email address.');
+  if (mb_strlen($name) < 2) fail('Please enter your name.');
+  if (strlen($pass) < 8) fail('Password must be at least 8 characters.');
+  $vf = $role === 'vendor' ? vendorFields($b) : null;
+  if ($role === 'vendor' && empty($b['agree'])) fail('Please accept both vendor agreements.');
+  $p = db(); $st = $p->prepare('SELECT id FROM wt_users WHERE email=?'); $st->execute([$email]);
+  if ($st->fetch()) fail('This email is already registered. Please log in, or reset your password.');
+  $isAdmin = strtolower($CFG['admin_email'] ?? '') === $email;
+  $tok = bin2hex(random_bytes(24));
+  $p->beginTransaction();
+  $p->prepare('INSERT INTO wt_users (email,pass,name,role,verified,vtoken,created) VALUES (?,?,?,?,0,?,?)')
+    ->execute([$email, password_hash($pass, PASSWORD_DEFAULT), $name, $isAdmin ? 'admin' : $role, $tok, time()]);
+  $uid = (int)$p->lastInsertId();
+  if ($vf && !$isAdmin) {
+    $p->prepare('INSERT INTO wt_vendors (user_id,name,category,district,price,whatsapp,styles,about,fb,status,created) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
+      ->execute([$uid, $vf['name'], $vf['category'], $vf['district'], $vf['price'], $vf['whatsapp'], $vf['styles'], $vf['about'], $vf['fb'], 'pending', time()]);
+  }
+  $p->commit();
+  sendVerify($email, $name, $tok);
+  if ($vf && !empty($CFG['admin_email'])) mailto($CFG['admin_email'], 'New vendor waiting for approval: ' . $vf['name'], "{$vf['name']} ({$vf['category']}, {$vf['district']}) registered with $email.\n\nApprove it in the admin page: " . site() . "/#admin");
+  out(['ok' => true, 'message' => 'Account created. We sent a confirmation link to ' . $email . '. Open it, then log in.']);
+
+case 'verify':
+  $t = (string)($_GET['t'] ?? '');
+  $ok = false;
+  if (preg_match('/^[a-f0-9]{48}$/', $t)) {
+    $st = db()->prepare('UPDATE wt_users SET verified=1, vtoken=NULL WHERE vtoken=?'); $st->execute([$t]); $ok = $st->rowCount() > 0;
+  }
+  header('Content-Type: text/html; charset=utf-8');
+  header('Location: ' . site() . '/?v=' . ($ok ? 'ok' : 'bad') . '#account', true, 302); exit;
+
+case 'resend':
+  if (!$isPost) fail('Bad request.', 405);
+  limit('resend', 4, 3600);
+  $email = strtolower(s($b['email'] ?? '', 190));
+  $st = db()->prepare('SELECT name,vtoken FROM wt_users WHERE email=? AND verified=0'); $st->execute([$email]);
+  if ($r = $st->fetch()) sendVerify($email, $r['name'], $r['vtoken']);
+  out(['ok' => true, 'message' => 'If that email is waiting for confirmation, we sent the link again.']);
+
+case 'login':
+  if (!$isPost) fail('Bad request.', 405);
+  limit('login', 10);
+  $email = strtolower(s($b['email'] ?? '', 190));
+  $st = db()->prepare('SELECT * FROM wt_users WHERE email=?'); $st->execute([$email]); $u = $st->fetch();
+  if (!$u || !password_verify((string)($b['password'] ?? ''), $u['pass'])) fail('Email or password is wrong.', 401);
+  if (!(int)$u['verified']) fail('Please confirm your email first. Check your inbox (and spam folder) for the link.', 403);
+  if (password_needs_rehash($u['pass'], PASSWORD_DEFAULT)) db()->prepare('UPDATE wt_users SET pass=? WHERE id=?')->execute([password_hash((string)$b['password'], PASSWORD_DEFAULT), $u['id']]);
+  session_regenerate_id(true); $_SESSION['uid'] = (int)$u['id'];
+  out(['ok' => true, 'user' => ['name' => $u['name'], 'email' => $u['email'], 'role' => $u['role']]]);
+
+case 'logout':
+  if (!$isPost) fail('Bad request.', 405);
+  $_SESSION = []; session_destroy(); out(['ok' => true]);
+
+case 'forgot':
+  if (!$isPost) fail('Bad request.', 405);
+  limit('forgot', 5, 3600);
+  $email = strtolower(s($b['email'] ?? '', 190));
+  $st = db()->prepare('SELECT id,name FROM wt_users WHERE email=?'); $st->execute([$email]);
+  if ($u = $st->fetch()) {
+    $tok = bin2hex(random_bytes(24));
+    db()->prepare('UPDATE wt_users SET rtoken=?, rexp=? WHERE id=?')->execute([hash('sha256', $tok), time() + 3600, $u['id']]);
+    mailto($email, 'Reset your WedTrust.lk password', "Hi {$u['name']},\n\nUse this link within 1 hour to set a new password:\n\n" . site() . "/?rt=$tok#account\n\nIf you did not ask for this, ignore this email.\n\nWedTrust.lk");
+  }
+  out(['ok' => true, 'message' => 'If that email has an account, we sent a reset link. It works for 1 hour.']);
+
+case 'reset':
+  if (!$isPost) fail('Bad request.', 405);
+  limit('reset', 10);
+  $tok = (string)($b['token'] ?? ''); $pass = (string)($b['password'] ?? '');
+  if (strlen($pass) < 8) fail('Password must be at least 8 characters.');
+  $st = db()->prepare('SELECT id FROM wt_users WHERE rtoken=? AND rexp>?'); $st->execute([hash('sha256', $tok), time()]);
+  $u = $st->fetch(); if (!$u) fail('This reset link is old or already used. Please ask for a new one.');
+  db()->prepare('UPDATE wt_users SET pass=?, rtoken=NULL, rexp=NULL, verified=1 WHERE id=?')->execute([password_hash($pass, PASSWORD_DEFAULT), $u['id']]);
+  out(['ok' => true, 'message' => 'Password changed. You can log in now.']);
+
+case 'vendor_save':
+  if (!$isPost) fail('Bad request.', 405);
+  $u = need('vendor'); $f = vendorFields($b);
+  db()->prepare('UPDATE wt_vendors SET name=?,category=?,district=?,price=?,whatsapp=?,styles=?,about=?,fb=? WHERE user_id=?')
+    ->execute([$f['name'], $f['category'], $f['district'], $f['price'], $f['whatsapp'], $f['styles'], $f['about'], $f['fb'], $u['id']]);
+  out(['ok' => true, 'message' => 'Profile saved.']);
+
+case 'review_add':
+  if (!$isPost) fail('Bad request.', 405);
+  $u = need('customer', 'admin'); limit('review', 10, 3600);
+  $vid = (int)($b['vendor'] ?? 0); $sc = array_map('intval', (array)($b['scores'] ?? []));
+  $text = mb_substr(trim((string)($b['text'] ?? '')), 0, 1000);
+  if (count($sc) !== 4 || min($sc) < 1 || max($sc) > 5) fail('Please rate all four parts from 1 to 5.');
+  if (mb_strlen($text) < 10) fail('Please write a few words of review.');
+  $st = db()->prepare("SELECT id FROM wt_vendors WHERE id=? AND status='approved'"); $st->execute([$vid]);
+  if (!$st->fetch()) fail('Vendor not found.', 404);
+  $st = db()->prepare('SELECT id FROM wt_reviews WHERE vendor_id=? AND user_id=?'); $st->execute([$vid, $u['id']]);
+  if ($st->fetch()) fail('You have already reviewed this vendor.');
+  db()->prepare('INSERT INTO wt_reviews (vendor_id,user_id,rating,s1,s2,s3,s4,body,created) VALUES (?,?,?,?,?,?,?,?,?)')
+    ->execute([$vid, $u['id'], array_sum($sc) / 4, $sc[0], $sc[1], $sc[2], $sc[3], $text, time()]);
+  out(['ok' => true, 'message' => 'Thank you. Your review is published.']);
+
+case 'review_reply':
+  if (!$isPost) fail('Bad request.', 405);
+  $u = need('vendor'); $text = mb_substr(trim((string)($b['text'] ?? '')), 0, 800);
+  if (mb_strlen($text) < 2) fail('Please write your reply.');
+  $st = db()->prepare('UPDATE wt_reviews SET reply=? WHERE id=? AND reply IS NULL AND vendor_id=(SELECT id FROM wt_vendors WHERE user_id=?)');
+  $st->execute([$text, (int)($b['id'] ?? 0), $u['id']]);
+  if (!$st->rowCount()) fail('Could not save this reply.');
+  out(['ok' => true]);
+
+case 'admin':
+  need('admin'); $p = db();
+  $vs = $p->query("SELECT v.*, u.email, u.verified FROM wt_vendors v JOIN wt_users u ON u.id=v.user_id ORDER BY (v.status='pending') DESC, v.created DESC")->fetchAll();
+  $rs = $p->query('SELECT r.id,r.rating,r.body,r.created,u.name,u.email,v.name AS vendor FROM wt_reviews r JOIN wt_users u ON u.id=r.user_id JOIN wt_vendors v ON v.id=r.vendor_id ORDER BY r.created DESC LIMIT 200')->fetchAll();
+  $n = $p->query('SELECT role, COUNT(*) c FROM wt_users GROUP BY role')->fetchAll();
+  out(['vendors' => $vs, 'reviews' => $rs, 'users' => $n]);
+
+case 'admin_vendor':
+  if (!$isPost) fail('Bad request.', 405);
+  need('admin'); $st = (string)($b['status'] ?? '');
+  if (!in_array($st, ['approved', 'rejected', 'pending'], true)) fail('Bad status.');
+  db()->prepare('UPDATE wt_vendors SET status=? WHERE id=?')->execute([$st, (int)($b['id'] ?? 0)]);
+  out(['ok' => true]);
+
+case 'admin_review_delete':
+  if (!$isPost) fail('Bad request.', 405);
+  need('admin');
+  db()->prepare('DELETE FROM wt_reviews WHERE id=?')->execute([(int)($b['id'] ?? 0)]);
+  out(['ok' => true]);
+
+default:
+  fail('Unknown action.', 404);
+}
+} catch (Throwable $e) {
+  error_log('WedTrust API: ' . $e->getMessage());
+  fail('Something went wrong on the server. Please try again.', 500);
+}
