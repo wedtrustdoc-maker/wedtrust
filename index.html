@@ -295,15 +295,25 @@ h3.sec{font-size:clamp(30px,4.4vw,52px);margin:0}
 .bm .pv{flex:none;background:var(--goldbg) center/cover;border:1px solid var(--line)}
 @media(max-width:600px){.vp-id{flex-direction:column;align-items:flex-start;gap:8px;margin-top:-48px;padding:0 16px 14px}.vp-name{padding-top:0}.vp-logo{width:92px;height:92px;font-size:36px}.vp-act{padding:0 16px 16px}.rs{grid-template-columns:1fr}.rs-row{grid-template-columns:104px 1fr 28px}.sl-nav{width:38px;height:38px}}
 
-/* home reviews */
-.hrv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:0 0 10px}
-.hr{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:20px 22px;display:flex;flex-direction:column;gap:10px;min-width:0}
-.hr blockquote{margin:0;font-size:16px;line-height:1.55;color:var(--ink);display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
-.hr blockquote::before{content:"\201C";font-family:"Cormorant Garamond",Georgia,serif;font-size:44px;line-height:0;vertical-align:-16px;margin-right:4px;color:var(--gold2)}
-.hr figcaption{margin-top:auto;font-size:14px;color:var(--mute)}
-.hr figcaption b{color:var(--ink)}
-.hr figcaption a{color:var(--gold);font-weight:600}
-@media(max-width:900px){.hrv{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(260px,82%);overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}.hr{scroll-snap-align:start}}
+/* home review slider */
+.rsl{padding:54px 22px 40px;min-height:400px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+.rsl-k{margin:0;font:600 13px/1 Jost,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#e3bd6a}
+.rsl-v{display:grid;width:100%;max-width:780px}
+.rsl-s{grid-area:1/1;margin:0;opacity:0;visibility:hidden;transform:translateY(10px);transition:opacity .7s ease,transform .7s ease,visibility .7s}
+.rsl-s.on{opacity:1;visibility:visible;transform:none}
+.rsl-st{color:#e3bd6a;font-size:20px;letter-spacing:3px}
+.rsl-st b{font:600 15px Jost,sans-serif;letter-spacing:.04em}
+.rsl blockquote{margin:12px auto 14px;max-width:720px;font-family:"Cormorant Garamond",Georgia,serif;font-size:clamp(24px,3.6vw,38px);line-height:1.22;color:#fbf3ea;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.rsl figcaption{font-size:15px;color:#ecdccf;line-height:1.6}
+.rsl figcaption b{color:#fff}
+.rsl figcaption a{color:#e3bd6a;font-weight:600}
+.rsl-ui{display:flex;gap:14px;align-items:center}
+.rsl-ui>button{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.1);color:#fff;font-size:22px;cursor:pointer}
+.rsl-dots{display:flex;gap:2px}
+.rsl-dots button{width:26px;height:26px;border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:center}
+.rsl-dots button::after{content:"";width:9px;height:9px;border-radius:50%;border:1.5px solid #e3bd6a}
+.rsl-dots button[aria-current=true]::after{background:#e3bd6a}
+@media (prefers-reduced-motion:reduce){.rsl-s{transition:none}}
 </style>
 </head>
 <body>
@@ -406,11 +416,19 @@ c.addEventListener("click",function(e){var t=e.target.closest("[data-cv]");if(!t
 c.addEventListener("mouseenter",function(){CH=true});c.addEventListener("mouseleave",function(){CH=false});c.addEventListener("focusin",function(){CH=true});c.addEventListener("focusout",function(){CH=false});
 var sx=0,sy=0;c.addEventListener("pointerdown",function(e){sx=e.clientX;sy=e.clientY});c.addEventListener("pointerup",function(e){var dx=e.clientX-sx,dy=e.clientY-sy;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)){covGo(CI+(dx<0?1:-1));covPlay()}});
 c.addEventListener("keydown",function(e){if(e.key=="ArrowLeft"){covGo(CI-1);covPlay()}if(e.key=="ArrowRight"){covGo(CI+1);covPlay()}})}
-function homeReviews(){var a=[];Object.keys(L).forEach(function(k){(L[k]||[]).forEach(function(r){if(V[k])a.push([+k,r])})});a.sort(function(x,y){return (y[1][9]||0)-(x[1][9]||0)});
-var c=a.slice(0,6).map(function(x){var i=x[0],r=x[1];return '<figure class="hr"><div class="vp-stars" aria-label="'+r[1].toFixed(1)+' out of 5">'+stars(r[1])+'</div><blockquote>'+esc(r[2])+'</blockquote><figcaption><b>'+esc(r[0])+'</b> <span class="tag">Registered couple</span><br>on <a href="#vendor-'+VID[i]+'">'+esc(V[i][0])+'</a> · '+esc(V[i][1])+'</figcaption></figure>'});
-if(c.length<6)Object.keys(EXT).forEach(function(k){(EXT[k]||[]).forEach(function(r){if(c.length<6&&V[k])c.push('<figure class="hr"><div>'+recTxt(r)+'</div><blockquote>'+esc(r.body)+'</blockquote><figcaption><b>'+esc(r.name)+'</b> <span class="tag">From Facebook</span><br>on <a href="#vendor-'+VID[k]+'">'+esc(V[k][0])+'</a> · '+esc(V[k][1])+'</figcaption></figure>')})});
-if(!c.length)return '';
-return '<div class="hd"><div><h3 class="sec">What couples are saying</h3><p>Real words from real weddings.</p></div><a class="lnk" href="#review">Write a review</a></div><div class="hrv">'+c.join("")+'</div>'}
+function reviewSlides(){var a=[];Object.keys(L).forEach(function(k){(L[k]||[]).forEach(function(r){if(V[k])a.push([+k,r])})});
+a.sort(function(x,y){return (y[1][1]-x[1][1])||((y[1][9]||0)-(x[1][9]||0))});
+var out=a.slice(0,8).map(function(x){var i=x[0],r=x[1];return '<div class="rsl-st" aria-label="'+r[1].toFixed(1)+' out of 5">'+stars(r[1])+'</div><blockquote>'+esc(r[2])+'</blockquote><figcaption><b>'+esc(r[0])+'</b> · Registered couple<br>on <a href="#vendor-'+VID[i]+'">'+esc(V[i][0])+'</a></figcaption>'});
+if(out.length<8){var f=[];Object.keys(EXT).forEach(function(k){(EXT[k]||[]).forEach(function(r){if(V[k]&&(+r.rec==0||+r.rec>=4))f.push([+k,r])})});
+f.slice(0,8-out.length).forEach(function(x){var i=x[0],r=x[1];out.push('<div class="rsl-st">'+(+r.rec?stars(+r.rec):'<b>Recommends</b>')+'</div><blockquote>'+esc(r.body)+'</blockquote><figcaption><b>'+esc(r.name)+'</b> · From Facebook<br>on <a href="#vendor-'+VID[i]+'">'+esc(V[i][0])+'</a></figcaption>')})}
+return out}
+var RSL=null,rsi=0;
+function rslGo(k){var S=document.querySelectorAll(".rsl-s"),D=document.querySelectorAll(".rsl-dots button");if(!S.length)return;rsi=(k+S.length)%S.length;
+[].forEach.call(S,function(x,j){x.className="rsl-s"+(j==rsi?" on":"");x.setAttribute("aria-hidden",j==rsi?"false":"true")});[].forEach.call(D,function(x,j){x.setAttribute("aria-current",j==rsi?"true":"false")})}
+function rslInit(){clearInterval(RSL);rsi=0;var sec=document.querySelector(".rsl");if(!sec||document.querySelectorAll(".rsl-s").length<2)return;
+var still=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches,hold=false;
+sec.onmouseenter=function(){hold=true};sec.onmouseleave=function(){hold=false};sec.onfocusin=function(){hold=true};sec.onfocusout=function(){hold=false};
+if(!still)RSL=setInterval(function(){if(!document.querySelector(".rsl")||!document.body.contains(sec)){clearInterval(RSL);return}if(!hold&&!document.hidden)rslGo(rsi+1)},6000)}
 function home(){
 var rv=V.filter(function(v,i){return cnt(i)>0}),avg=V.length&&rv.length?(V.reduce(function(a,v,i){return a+(cnt(i)?rate(i):0)},0)/rv.length).toFixed(1):"";
 var top=V.map(function(v,i){return i}).filter(function(i){return cnt(i)>0}).sort(function(a,b){return rate(b)-rate(a)}).slice(0,3);
@@ -431,14 +449,15 @@ h+='</div>';
 var pos=["50% 40%","24% 50%","50% 40%"];
 if(top.length)h+='<div class="hd"><div><h3 class="sec">Top rated vendors</h3><p>Ranked by reviews from real couples.</p></div><a class="lnk" href="#vendors">See all</a></div><div class="vg">'
 +top.map(function(i,n){var v=V[i];return '<a class="vc" href="#vendor-'+VID[i]+'"><span class="vi" style="background:'+grad(i)+'">'+((v[14]||v[10][0])?'<img src="'+esc(v[14]||v[10][0][2])+'" alt="" loading="lazy">':'')+(v[6]?'<em class="tg">Verified</em>':'')+'</span><span class="vt"><b>'+esc(v[0])+'</b><small>'+v[1]+', '+v[2]+'</small><span class="vm"><span>★ '+rate(i).toFixed(1)+' ('+cnt(i)+')</span><span>'+pt(v,0)+'</span></span></span></a>'}).join("")+'</div>';
-h+=homeReviews();
 h+='<section class="pt"><h3 class="sec">Photos and videos delivered on time, or we step in</h3><p class="sub">Book a verified photographer or videographer with WedTrust Protect. Track every delivery, and we follow up if a deadline is missed.</p><a class="go" href="#protect">How Protect works</a></section>';
 h+='<div class="hd"><div><h3 class="sec">Moments worth trusting</h3></div></div><div class="mos">'+[["head","Bride under a veil holding white roses"],["arch","Couple kissing beneath fireworks"],["bw","Black and white portrait of a laughing couple"],["hands","Bride in white saree on a staircase, in black and white"]].map(function(k,n){return im(k[0],"m"+(n+1),k[1])}).join("")+'</div>';
 if(RP.length)h+='<blockquote class="q">“'+RP[0][2]+'”<cite>'+RP[0][0]+' · Verified booking</cite></blockquote>';
 h+='<section class="vb"><div><b>Are you a wedding vendor?</b><small>Claim your free profile and collect verified reviews.</small></div><a class="go alt" href="#join">Claim your profile</a></section>';
-h+='<section class="cta" style="background:linear-gradient(rgba(40,6,14,.68),rgba(40,6,14,.68)),url(\''+IMG.arch+'\') center/cover"><h3>Ready to plan your big day?</h3><a class="go" href="#planner">Start with my budget</a></section>';
-$("pg-home").innerHTML=h;mount();covInit()}
-$("pg-home").onclick=function(e){var t=e.target.closest("[data-c]");if(t){vc=t.dataset.c;vs="";vq="";location.hash="vendors";return}if(e.target.dataset.go)goS()};
+var rsl=reviewSlides(),bg='background:linear-gradient(rgba(40,6,14,.74),rgba(40,6,14,.8)),url(\''+IMG.arch+'\') center/cover';
+h+=rsl.length?'<section class="cta rsl" style="'+bg+'" aria-roledescription="carousel" aria-label="Reviews from couples"><p class="rsl-k">What couples are saying</p><div class="rsl-v" aria-live="polite">'+rsl.map(function(x,k){return '<figure class="rsl-s'+(k?'':' on')+'" aria-hidden="'+(k?'true':'false')+'">'+x+'</figure>'}).join("")+'</div>'+(rsl.length>1?'<div class="rsl-ui"><button data-rs="-1" aria-label="Previous review">‹</button><span class="rsl-dots">'+rsl.map(function(x,k){return '<button data-rd="'+k+'" aria-label="Review '+(k+1)+'" aria-current="'+(k?'false':'true')+'"></button>'}).join("")+'</span><button data-rs="1" aria-label="Next review">›</button></div>':'')+'<a class="go" href="#vendors">Find your vendors</a></section>'
+:'<section class="cta" style="'+bg+'"><h3>Ready to plan your big day?</h3><a class="go" href="#planner">Start with my budget</a></section>';
+$("pg-home").innerHTML=h;mount();covInit();rslInit()}
+$("pg-home").onclick=function(e){var rb=e.target.closest("[data-rs],[data-rd]");if(rb){if(rb.dataset.rs)rslGo(rsi+ +rb.dataset.rs);else rslGo(+rb.dataset.rd);return}var t=e.target.closest("[data-c]");if(t){vc=t.dataset.c;vs="";vq="";location.hash="vendors";return}if(e.target.dataset.go)goS()};
 $("pg-home").onkeydown=function(e){if(e.key=="Enter"&&e.target.id=="hq")goS()};
 function goS(){vq=$("hq").value.trim();vc="All";vs="";location.hash="vendors"}
 function route(){var p=(location.hash.slice(1)||"home").split("-"),n=p[0],i=(p[1]!==undefined&&IX[p[1]]!==undefined)?IX[p[1]]:-1;if(PAGES.indexOf(n)<0)n="home";
