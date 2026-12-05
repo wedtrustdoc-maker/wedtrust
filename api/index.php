@@ -54,6 +54,10 @@ function migrate(PDO $p): void {
     body TEXT NOT NULL, reply TEXT NULL, created INT NOT NULL, UNIQUE (vendor_id, user_id))$tail");
   $p->exec("CREATE TABLE IF NOT EXISTS wt_photos (id $id, vendor_id $ref NOT NULL, file VARCHAR(120) NOT NULL,
     title VARCHAR(80) NOT NULL DEFAULT '', caption VARCHAR(200) NOT NULL DEFAULT '', pos INT NOT NULL DEFAULT 0, created INT NOT NULL)$tail");
+  foreach (['logo', 'cover'] as $col) {
+    try { $p->query("SELECT $col FROM wt_vendors LIMIT 1"); }
+    catch (Throwable $e) { $p->exec("ALTER TABLE wt_vendors ADD COLUMN $col VARCHAR(120) NOT NULL DEFAULT ''"); }
+  }
   $p->exec("CREATE TABLE IF NOT EXISTS wt_hits (k VARCHAR(120) NOT NULL, t INT NOT NULL)$tail");
 }
 
@@ -124,7 +128,7 @@ function ensureUploadDir(string $dir): void {
   }
 }
 /* Checks the upload is a real image and saves it as a JPEG of at most 2000px. Returns the stored file name. */
-function saveImage(array $f, int $vendorId): string {
+function saveImage(array $f, int $vendorId, int $max = 2000): string {
   if (($f['error'] ?? 1) !== UPLOAD_ERR_OK) fail(($f['error'] ?? 0) == UPLOAD_ERR_INI_SIZE || ($f['error'] ?? 0) == UPLOAD_ERR_FORM_SIZE ? 'That photo is too large.' : 'The photo did not upload. Please try again.');
   if ($f['size'] > 12 * 1024 * 1024) fail('That photo is larger than 12 MB.');
   $info = @getimagesize($f['tmp_name']);
@@ -140,7 +144,7 @@ function saveImage(array $f, int $vendorId): string {
       $o = (int)(@exif_read_data($f['tmp_name'])['Orientation'] ?? 1);
       if ($o === 3) $src = imagerotate($src, 180, 0); elseif ($o === 6) $src = imagerotate($src, -90, 0); elseif ($o === 8) $src = imagerotate($src, 90, 0);
     }
-    $w = imagesx($src); $h = imagesy($src); $k = min(1, 2000 / max($w, $h));
+    $w = imagesx($src); $h = imagesy($src); $k = min(1, $max / max($w, $h));
     $nw = max(1, (int)round($w * $k)); $nh = max(1, (int)round($h * $k));
     $out = imagecreatetruecolor($nw, $nh); imagefill($out, 0, 0, imagecolorallocate($out, 255, 255, 255));
     imagecopyresampled($out, $src, 0, 0, 0, 0, $nw, $nh, $w, $h);
@@ -153,6 +157,7 @@ function saveImage(array $f, int $vendorId): string {
   @chmod($dest, 0644);
   return $name;
 }
+function brandUrls(array $v): array { foreach (['logo', 'cover'] as $c) { $v[$c] = !empty($v[$c]) ? upUrl() . '/' . $v[$c] : ''; } return $v; }
 function dropPhotoFile(string $file): void { $p = upDir() . '/' . $file; if (preg_match('~^v\d+/[a-f0-9]{20}\.jpg$~', $file) && is_file($p)) @unlink($p); }
 
 $a = $_GET['a'] ?? '';
@@ -166,12 +171,12 @@ switch ($a) {
 
 case 'me':
   $u = me(); $v = null;
-  if ($u && $u['role'] === 'vendor') { $st = db()->prepare('SELECT * FROM wt_vendors WHERE user_id=?'); $st->execute([$u['id']]); $v = $st->fetch() ?: null; }
+  if ($u && $u['role'] === 'vendor') { $st = db()->prepare('SELECT * FROM wt_vendors WHERE user_id=?'); $st->execute([$u['id']]); $v = $st->fetch() ?: null; if ($v) $v = brandUrls($v); }
   out(['user' => $u ? ['name' => $u['name'], 'email' => $u['email'], 'role' => $u['role']] : null, 'vendor' => $v, 'photos' => $v ? photosOf([$v['id']]) : [], 'max_photos' => MAX_PHOTOS]);
 
 case 'vendors':
   $p = db();
-  $vs = $p->query("SELECT id,name,category,district,price,whatsapp,styles,about,fb FROM wt_vendors WHERE status='approved' ORDER BY id")->fetchAll();
+  $vs = array_map('brandUrls', $p->query("SELECT id,name,category,district,price,whatsapp,styles,about,fb,logo,cover FROM wt_vendors WHERE status='approved' ORDER BY id")->fetchAll());
   $rs = $p->query("SELECT r.id,r.vendor_id,r.rating,r.s1,r.s2,r.s3,r.s4,r.body,r.reply,r.created,u.name FROM wt_reviews r JOIN wt_users u ON u.id=r.user_id JOIN wt_vendors v ON v.id=r.vendor_id WHERE v.status='approved' ORDER BY r.created DESC")->fetchAll();
   foreach ($rs as &$r) { $r['name'] = explode(' ', trim($r['name']))[0]; } unset($r);
   out(['vendors' => $vs, 'reviews' => $rs, 'photos' => photosOf(array_column($vs, 'id'))]);
@@ -290,7 +295,7 @@ case 'review_reply':
 
 case 'admin':
   need('admin'); $p = db();
-  $vs = $p->query("SELECT v.*, u.email, u.verified FROM wt_vendors v JOIN wt_users u ON u.id=v.user_id ORDER BY (v.status='pending') DESC, v.created DESC")->fetchAll();
+  $vs = $p->query("SELECT v.*, u.email, u.verified FROM wt_vendors v JOIN wt_users u ON u.id=v.user_id ORDER BY (v.status='pending') DESC, v.created DESC")->fetchAll(); $vs = array_map('brandUrls', $vs);
   $rs = $p->query('SELECT r.id,r.rating,r.body,r.created,u.name,u.email,v.name AS vendor FROM wt_reviews r JOIN wt_users u ON u.id=r.user_id JOIN wt_vendors v ON v.id=r.vendor_id ORDER BY r.created DESC LIMIT 200')->fetchAll();
   $n = $p->query('SELECT role, COUNT(*) c FROM wt_users GROUP BY role')->fetchAll();
   out(['vendors' => $vs, 'reviews' => $rs, 'users' => $n, 'photos' => photosOf(array_column($vs, 'id'))]);
@@ -318,6 +323,27 @@ case 'photo_add':
   $file = saveImage($_FILES['photo'], (int)$v['id']);
   db()->prepare('INSERT INTO wt_photos (vendor_id,file,title,caption,pos,created) VALUES (?,?,?,?,?,?)')
     ->execute([$v['id'], $file, s($b['title'] ?? '', 80), s($b['caption'] ?? '', 200), (int)$mx + 1, time()]);
+  out(['ok' => true]);
+
+case 'brand_upload':
+  if (!$isPost) fail('Bad request.', 405);
+  $u = need('vendor'); $v = myVendor($u); limit('photo', 60, 3600);
+  $kind = ($b['kind'] ?? '') === 'cover' ? 'cover' : 'logo';
+  if (empty($_FILES['photo'])) fail('Please choose a photo.');
+  $file = saveImage($_FILES['photo'], (int)$v['id'], $kind === 'cover' ? 2000 : 600);
+  db()->prepare("UPDATE wt_vendors SET $kind=? WHERE id=?")->execute([$file, $v['id']]);
+  if (!empty($v[$kind])) dropPhotoFile($v[$kind]);
+  out(['ok' => true]);
+
+case 'brand_delete':
+  if (!$isPost) fail('Bad request.', 405);
+  $u = me(); if (!$u) fail('Please log in first.', 401);
+  $kind = ($b['kind'] ?? '') === 'cover' ? 'cover' : 'logo';
+  if ($u['role'] === 'admin') { $st = db()->prepare('SELECT * FROM wt_vendors WHERE id=?'); $st->execute([(int)($b['vendor'] ?? 0)]); $v = $st->fetch(); if (!$v) fail('Vendor not found.', 404); }
+  elseif ($u['role'] === 'vendor') $v = myVendor($u);
+  else fail('Not allowed.', 403);
+  db()->prepare("UPDATE wt_vendors SET $kind='' WHERE id=?")->execute([$v['id']]);
+  if (!empty($v[$kind])) dropPhotoFile($v[$kind]);
   out(['ok' => true]);
 
 case 'photo_save':
