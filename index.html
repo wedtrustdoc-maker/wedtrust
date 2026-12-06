@@ -330,13 +330,46 @@ h3.sec{font-size:clamp(30px,4.4vw,52px);margin:0}
 @media (max-width:520px){.adg .adc{display:grid;grid-template-columns:120px 1fr}.adg .adi{aspect-ratio:auto;min-height:100%}.adg .adt b{font-size:20px}.adg .adl{top:8px;left:8px;font-size:10px;padding:4px 7px}}
 .adrow{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start;border-top:1px solid var(--line);padding:12px 0}.adrow img{width:120px;height:90px;object-fit:cover;border-radius:10px;flex:none}.adrow>div{flex:1;min-width:190px}
 </style>
+<style>
+/* Shoot locations guide */
+#pg-locations,#pg-locations *{min-width:0}
+.lchero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:24px;align-items:center;margin-bottom:18px}
+.lchero .sub{text-align:left}
+.lcfree{display:inline-block;background:var(--goldbg);color:var(--gold);border:1px solid var(--gold2);font-weight:600;font-size:13px;padding:3px 12px;border-radius:999px;margin-bottom:8px}
+.lcart{width:100%;max-width:320px;justify-self:center;color:var(--gold2)}
+.lcstat{display:flex;gap:26px;flex-wrap:wrap}.lcstat b{display:block;font:700 30px/1 "Cormorant Garamond",Georgia,serif;color:var(--gold)}.lcstat small{color:var(--mute);font-size:13px}
+.lcbar{position:sticky;top:0;z-index:4;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line);display:grid;gap:8px;margin-bottom:14px}
+.lcrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.lcrow .in{flex:1 1 220px;font-size:16px}
+.lctog{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mute);min-height:44px;cursor:pointer}.lctog input{width:18px;height:18px}
+.lclbl{font-size:13px;color:var(--mute);width:38px}
+.lcchips{display:flex;gap:6px;overflow-x:auto;flex:1;padding-bottom:2px;scrollbar-width:none}.lcchips .chip{flex:none;white-space:nowrap;padding:6px 14px;font-size:14px}
+.lccount{color:var(--mute);font-size:14px;margin:0 0 10px}
+.lcgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:14px}
+.lccard{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.lcph{height:96px;position:relative;display:grid;place-items:center;color:#e3bd6a}.lcph svg{width:48px;height:48px}
+.lcph span{position:absolute;left:12px;bottom:9px;font-size:12px;color:#fff;background:rgba(0,0,0,.28);padding:2px 10px;border-radius:999px}
+.lc-heritage{background:linear-gradient(135deg,#560e1b,#7a2234)}.lc-beach{background:linear-gradient(135deg,#1d4e63,#2f7a8a)}.lc-water{background:linear-gradient(135deg,#21485a,#3d6e6a)}.lc-nature{background:linear-gradient(135deg,#2c4a33,#4b6b3f)}.lc-hills{background:linear-gradient(135deg,#3a4a3d,#6b7b5a)}.lc-indoor{background:linear-gradient(135deg,#4a3a32,#7a5e48)}.lc-hotel{background:linear-gradient(135deg,#5a3a20,#8f6618)}
+.lcb{padding:12px 14px 14px;display:flex;flex-direction:column;gap:7px;flex:1}
+.lcb h3{font:700 23px/1.1 "Cormorant Garamond",Georgia,serif;margin:0;color:var(--ink)}
+.lcw{color:var(--mute);font-size:14px;margin-top:-3px}
+.lcst{align-self:flex-start;font-size:13px;font-weight:500;padding:2px 10px;border-radius:999px}
+.lcs-ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}.lcs-wait{background:var(--goldbg);color:var(--gold)}.lcs-info{background:color-mix(in srgb,#3d7bc0 16%,transparent);color:#3d7bc0}.lcs-no{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
+.lctags{display:flex;flex-wrap:wrap;gap:5px}.lctags span{font-size:12px;background:var(--goldbg);color:var(--gold);padding:2px 9px;border-radius:999px}
+.lcacc{font-size:14px;margin:0}.lcnote{font-size:13px;color:var(--mute);margin:0}
+.lcv{font-size:13px;color:var(--mute);border-top:1px dashed var(--line);padding-top:8px;margin-top:auto}
+.lcacts{display:flex;gap:8px}.lcacts>*{flex:1;text-align:center;min-height:42px;display:inline-flex;align-items:center;justify-content:center}
+.lcf{margin-bottom:14px;display:grid;gap:6px}.lcf label{font-size:14px;color:var(--mute);margin-top:4px}.lcf .in{font-size:16px}
+.lccta{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:24px}
+.lctips ul{padding-left:20px;display:grid;gap:6px;margin:0 0 10px}
+@media(max-width:700px){.lchero{grid-template-columns:1fr}.lcart{max-width:200px;order:-1}.lclbl{display:none}}
+</style>
 </head>
 <body>
-<header class="top"><div class="topin"><a class="brand" href="#home" aria-label="WedTrust.lk home"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="45" cy="60" r="30" fill="none" stroke="var(--green)" stroke-width="9"/><circle cx="75" cy="60" r="30" fill="none" stroke="var(--gold2)" stroke-width="9"/><path d="M51 61 L58 68 L70 52" fill="none" stroke="var(--rose)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><h1>Wed<span>Trust</span><em>.lk</em></h1></a><nav class="nav" aria-label="Main"><a href="#home">Home</a><a href="#planner">Budget planner</a><a href="#vendors">All vendors</a><a href="#protect">Protect</a><a href="#review">Write a review</a><a href="#join">For vendors</a><a href="#account" id="nacc">Log in</a></nav></div></header>
+<header class="top"><div class="topin"><a class="brand" href="#home" aria-label="WedTrust.lk home"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="45" cy="60" r="30" fill="none" stroke="var(--green)" stroke-width="9"/><circle cx="75" cy="60" r="30" fill="none" stroke="var(--gold2)" stroke-width="9"/><path d="M51 61 L58 68 L70 52" fill="none" stroke="var(--rose)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><h1>Wed<span>Trust</span><em>.lk</em></h1></a><nav class="nav" aria-label="Main"><a href="#home">Home</a><a href="#planner">Budget planner</a><a href="#vendors">All vendors</a><a href="#locations">Shoot locations</a><a href="#protect">Protect</a><a href="#review">Write a review</a><a href="#join">For vendors</a><a href="#account" id="nacc">Log in</a></nav></div></header>
 <main>
 <div id="pg-home"></div>
 <div id="pg-planner" hidden><h2>Budget planner</h2><p class="sub">Tell us your budget. We split it across your wedding and show verified vendors that fit each part.</p><img class="banner" id="pb" alt="Wedding budget planning"><section class="panel" aria-label="Budget"><label for="b">Total budget</label><div class="big" id="bt"></div><input type="range" id="b" min="300000" max="5000000" step="50000" value="1500000"><label for="d">District</label><select class="in" id="d"></select></section><div id="out"></div></div>
-<div id="pg-vendors" hidden></div><div id="pg-vendor" hidden></div><div id="pg-review" hidden></div><div id="pg-join" hidden></div><div id="pg-protect" hidden></div><div id="pg-book" hidden></div><div id="pg-track" hidden></div><div id="pg-ext" hidden></div><div id="pg-dashboard" hidden></div><div id="pg-legal" hidden></div><div id="pg-account" hidden></div><div id="pg-admin" hidden></div>
+<div id="pg-vendors" hidden></div><div id="pg-vendor" hidden></div><div id="pg-review" hidden></div><div id="pg-join" hidden></div><div id="pg-protect" hidden></div><div id="pg-book" hidden></div><div id="pg-track" hidden></div><div id="pg-ext" hidden></div><div id="pg-dashboard" hidden></div><div id="pg-legal" hidden></div><div id="pg-account" hidden></div><div id="pg-admin" hidden></div><div id="pg-locations" hidden></div>
 <section id="adin" class="adin" hidden aria-label="Sponsored"></section>
 <footer class="ft"><p>Reviews on WedTrust.lk come from couples with a confirmed email account, one per vendor. Vendors cannot buy or remove reviews.</p><nav aria-label="Legal"><a href="#legal">Privacy</a><a href="#legal">Terms</a><a href="#legal">Review rules</a><a href="#legal">Protect terms</a><a href="#dashboard">Vendor login</a></nav></footer>
 </main>
@@ -364,7 +397,7 @@ function tags(v){return v[7]?v[7].split(","):[]}
 var RP=[];
 var L={};
 function save(){try{localStorage.setItem("wt7",JSON.stringify(L))}catch(_){}}
-var ap=0,cur=0,vq="",vc="All",vs="",vd="Any",vo="rate",vf=false,PAGES=["home","planner","vendors","vendor","review","join","protect","book","track","ext","dashboard","legal","account","admin"];
+var ap=0,cur=0,vq="",vc="All",vs="",vd="Any",vo="rate",vf=false,PAGES=["home","planner","vendors","vendor","review","join","protect","book","track","ext","dashboard","legal","account","admin","locations"];
 var fm=function(n){return "Rs. "+Math.round(n).toLocaleString("en-US")};
 function esc(t){return String(t).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function stars(n){var r=Math.round(n);return "★".repeat(r)+"☆".repeat(5-r)}
@@ -479,8 +512,129 @@ $("pg-home").onkeydown=function(e){if(e.key=="Enter"&&e.target.id=="hq")goS()};
 function goS(){vq=$("hq").value.trim();vc="All";vs="";location.hash="vendors"}
 function route(){var p=(location.hash.slice(1)||"home").split("-"),n=p[0],i=(p[1]!==undefined&&IX[p[1]]!==undefined)?IX[p[1]]:-1;if(PAGES.indexOf(n)<0)n="home";
 PAGES.forEach(function(x){$("pg-"+x).hidden=x!=n});var on=(n=="vendor"||n=="review")?"vendors":(n=="book"||n=="track"||n=="ext")?"protect":n=="dashboard"?"join":n=="admin"?"account":n;document.querySelectorAll(".nav a").forEach(function(a){a.classList.toggle("on",a.getAttribute("href")=="#"+on)});
-if(n=="home")home();if(n=="vendors")vendors();if(n=="vendor"){ap=0;vendor(i)}if(n=="review")review(i);if(n=="join")join();if(n=="protect")protect();if(n=="book")book(i);if(n=="track")track();if(n=="ext")ext(i);if(n=="dashboard")dash();if(n=="legal")legal();if(n=="account")account();if(n=="admin")admin();adsShow(n,i);window.scrollTo(0,0)}
+if(n=="home")home();if(n=="vendors")vendors();if(n=="vendor"){ap=0;vendor(i)}if(n=="review")review(i);if(n=="join")join();if(n=="protect")protect();if(n=="book")book(i);if(n=="track")track();if(n=="ext")ext(i);if(n=="dashboard")dash();if(n=="legal")legal();if(n=="account")account();if(n=="admin")admin();if(n=="locations")locations();adsShow(n,i);window.scrollTo(0,0)}
 window.onhashchange=route;
+/* ===== Shoot locations guide ===== */
+var LOC=[
+["Maniumpathy","Colombo","Colombo 3","Heritage, Colonial villa","Boutique hotel","Open","Contact hotel for shoot booking / fee",""],
+["55tg Boutique Suites","Colombo","Colombo","Boutique, Interior","Boutique hotel","Open","Contact hotel",""],
+["Arcade Independence Square","Colombo","Colombo 7","Heritage, Colonial arches","Heritage building / mall","Open","Public area; check with management for pro shoots",""],
+["Paradise Road Cafe","Colombo","Colombo","Café, Interior","Café","Open","Ask café management",""],
+["Viharamahadevi Park","Colombo","Colombo 7","Garden, Urban","Public park","Open","Public park; check with CMC for pro shoots",""],
+["Diyasaru Park","Colombo","Thalawathugoda","Nature, Wetland, Boardwalk","Public park","Open","Entry ticket; check UDA rules for shoots",""],
+["De Serram House","Colombo","Colombo","Heritage","Heritage house","Open","Contact owner",""],
+["Worx","Colombo","Colombo","Urban, Interior","Venue","Open","Contact venue",""],
+["Water's Edge","Colombo","Battaramulla","Lake, Garden","Event venue","Open","Contact venue",""],
+["Tintagel","Colombo","Colombo 7","Heritage, Colonial, Interior","Boutique hotel","Open","Contact hotel",""],
+["Beddagana Wetland Park","Colombo","Kotte","Nature, Wetland","Public park","Open","UDA reservation; official fee schedule exists",""],
+["Port City Colombo","Colombo","Colombo 1","Urban, Modern, Sea","Public space","Open","Check Port City management rules",""],
+["The Manor Colombo","Colombo","Colombo","Heritage, Interior","Venue","Open","Contact venue",""],
+["Barn House Studio","Colombo","Colombo","Studio, Indoor (rain backup)","Studio","Open","Book studio",""],
+["Mount Lavinia Hotel","Colombo","Mount Lavinia","Heritage, Colonial, Staircase, Beach","Hotel","Open","Contact hotel for shoot fee",""],
+["Cargills Building, Fort","Colombo","Colombo 1","Heritage, Colonial","Heritage building","Verify","Ask building management","Popular for wedding and pre-shoots"],
+["Old Colombo Dutch Hospital","Colombo","Colombo 1","Heritage, Dutch colonial, Courtyard","Heritage building / dining","Verify","Ask management","Built in 1681"],
+["Colombo National Museum","Colombo","Colombo 7","Heritage, Colonial, Staircase","Museum","Verify","Ask museum for permission / fee",""],
+["Galle Face Hotel","Colombo","Colombo 3","Heritage, Colonial, Sea","Hotel","Verify","Contact hotel",""],
+["Kotte Archaeological Museum","Colombo","Kotte","Heritage house, Garden","Museum","Verify","Ask museum",""],
+["Old General Post Office","Colombo","Colombo 1","Heritage, Grand staircase","Heritage building","Closed to public","Not open now","Beautiful staircase, but the building is closed"],
+["Suriya Resort","Negombo","Waikkal","Resort, Garden, Pool","Resort","Open","Contact resort",""],
+["Swanee Grand","Negombo","Negombo","Hotel, Interior","Hotel","Open","Contact hotel",""],
+["Jetwing Blue","Negombo","Negombo","Beach, Resort","Hotel","Open","Contact hotel",""],
+["Eagles Lagoon View","Negombo","Negombo","Lagoon, Garden","Event venue","Open","Contact venue",""],
+["Arie Lagoon","Negombo","Negombo","Lagoon, Resort","Hotel","Open","Contact hotel",""],
+["Jetwing Lagoon","Negombo","Negombo","Lagoon, Resort, Pool","Hotel","Open","Contact hotel",""],
+["Garden of Ayden","Negombo","Ja-Ela","Garden","Garden venue","Open","Contact venue",""],
+["Gampaha Botanical Garden","Gampaha","Henarathgoda","Garden, Nature","Botanical garden","Open","Entry ticket; ask garden office about shoot fee",""],
+["Canal Garden Attanagalla","Gampaha","Attanagalla","Garden, Water","Garden","Open","Contact",""],
+["Arunora (අරැණෝරා)","Gampaha","Gampaha","Nature","Venue","Open","Contact",""],
+["Lakeside Gampaha","Gampaha","Gampaha","Lake","Venue","Open","Contact",""],
+["Tamarind Tree Hotel","Gampaha","Katunayake","Garden, Pool, Hotel","Hotel","Open","Contact hotel",""],
+["Comilla Bungalow","Gampaha","Gampaha","Heritage bungalow","Bungalow","Open","Contact",""],
+["Bopitiya Beach","Gampaha","Pamunugama","Beach","Beach","Open","Public beach",""],
+["Roomansala Aluthapola","Gampaha","Gampaha","","Venue","Open","Contact",""],
+["The Walawwa Minuwangoda","Gampaha","Minuwangoda","Heritage, Walawwa, Garden","Boutique hotel","Open","Contact hotel",""],
+["Manor House","Kandy","Kandy","Heritage, Colonial","Boutique hotel","Open","Contact hotel",""],
+["Kandy House","Kandy","Gunnepana","Heritage, Walawwa","Boutique hotel","Open","Contact hotel",""],
+["Peradeniya Botanical Garden","Kandy","Peradeniya","Garden, Nature","Botanical garden","Open","Entry ticket; ask garden office about shoot fee",""],
+["Ru Boutique","Kandy","Kandy","Boutique","Boutique hotel","Open","Contact hotel",""],
+["Victoria Golf Club","Kandy","Digana","Hill country, Lake, Golf","Golf resort","Open","Contact club",""],
+["Hunas Falls","Kandy","Elkaduwa","Waterfall, Hill country","Hotel","Open","Contact hotel",""],
+["Earls Regency","Kandy","Kandy","Hotel, Hill view","Hotel","Open","Contact hotel",""],
+["Samadhi Meditation Center","Kandy","Kandy","Nature, Calm","Meditation center","Open","Ask permission respectfully",""],
+["Amaya Hills","Kandy","Kandy","Hill country, Resort","Hotel","Open","Contact hotel",""],
+["W15 Hanthana","Kandy","Hanthana","Hill country","Hotel","Need contact","Contact details coming soon",""],
+["Kahanda Kanda","South Coast","Galle","Tropical, Villa, Lake view","Boutique resort","Open","Contact resort",""],
+["Closenburg Hotel","South Coast","Galle","Heritage, Colonial, Sea","Hotel","Open","Contact hotel",""],
+["Tamarind Tree Hotel (South)","South Coast","Galle","Heritage","Hotel","Verify","Contact hotel",""],
+["Halala Kanda","South Coast","","","","Verify","",""],
+["Weligama Beach","South Coast","Weligama","Beach","Beach","Open","Public beach",""],
+["Jetwing Lighthouse","South Coast","Galle","Heritage (Bawa), Staircase, Sea","Hotel","Open","Contact hotel",""],
+["Epic Unawatuna","South Coast","Unawatuna","Beach, Resort","Hotel","Open","Contact hotel",""],
+["Ussangoda National Park","South Coast","Ambalantota","Nature, Cliff, Red earth","National park","Open","Dept. of Wildlife entry permit",""],
+["Sisindu T & Sisindu C","South Coast","","","Venue","Open","Contact",""],
+["Bartizan Galle Fort","South Coast","Galle Fort","Heritage, Boutique","Boutique hotel","Open","Contact hotel",""],
+["Mirissa Hills","South Coast","Mirissa","Hill, Estate, Sea view","Boutique hotel","Open","Contact hotel",""],
+["The Merchant Galle Fort","South Coast","Galle Fort","Heritage","Boutique hotel","Open","Contact hotel",""],
+["Galle Fort","South Coast","Galle","Heritage, Ramparts, Streets","Public heritage area","Open","Public area; drone needs permission",""],
+["Selenya Unawatuna","South Coast","Unawatuna","","Hotel / Villa","Verify","Contact",""],
+["Boutique 87","Bentota","Bentota","Boutique, Pool","Boutique hotel","Open","Contact hotel",""],
+["Club Villa","Bentota","Bentota","Heritage (Bawa), Garden","Boutique hotel","Open","Contact hotel",""],
+["Taj Bentota Resort & Spa","Bentota","Bentota","Beach, Resort","Hotel","Open","Contact hotel",""],
+["Centara Ceysands Resort & Spa","Bentota","Bentota","Beach, River, Resort","Hotel","Open","Contact hotel",""],
+["Nisala Arana","Bentota","Bentota","Garden, Nature","Boutique hotel","Open","Contact hotel",""],
+["Villa Bentota by KK Collection","Bentota","Bentota","Heritage (Bawa), Beach","Boutique hotel","Open","Contact hotel",""],
+["Tangerine Beach Hotel","Bentota","Kalutara","Beach","Hotel","Open","Contact hotel",""],
+["Blue Water","Bentota","Wadduwa","Beach, Bawa","Hotel","Open","Contact hotel",""],
+["Kande Ela Reservoir","Hill Country","Nuwara Eliya","Lake, Pine, Hill country","Nature","Open","Public area",""],
+["Grand Hotel","Hill Country","Nuwara Eliya","Heritage, Colonial","Hotel","Open","Contact hotel",""],
+["Victoria Park","Hill Country","Nuwara Eliya","Garden","Public park","Open","Entry ticket",""],
+["Viceroy House","Other","Pasyala","Heritage","Heritage house","Not allowing shoots","Currently not giving for photoshoots",""],
+["Grand Walawwa","Other","","Heritage, Walawwa","Walawwa","Verify","Contact",""],
+["Kegalle Zoo","Other","Kegalle","Nature, Wildlife","Zoo","Verify","Ask zoo",""],
+["Sith Arana Pothuhera","Other","Pothuhera","Nature","Venue","Open","Contact",""]];
+var LCV=[["heritage","Heritage & colonial",/heritage|colonial|walawwa|bawa|dutch|bungalow/i],["stairs","Grand staircase",/stair/i],["beach","Beach & sea",/beach|sea/i],["water","Lake & lagoon",/lagoon|lake|river|water|wetland/i],["nature","Garden & nature",/garden|nature|park|botanical|wildlife|cliff|pine|estate|tropical/i],["hills","Hill country",/hill/i],["indoor","Indoor & studio",/studio|interior|caf/i]];
+var LCI={heritage:'<path d="M8 44V22a16 16 0 0 1 32 0v22M4 44h40M16 44V26M32 44V26M24 44v-8"/>',beach:'<path d="M4 30q5-5 10 0t10 0 10 0 10 0M4 38q5-5 10 0t10 0 10 0 10 0"/><circle cx="34" cy="14" r="6"/>',water:'<path d="M4 30q5-5 10 0t10 0 10 0 10 0M4 38q5-5 10 0t10 0 10 0 10 0M10 22l8-10 8 10"/>',nature:'<path d="M24 44V20M24 30c-8 0-12-6-12-14 8 0 12 6 12 14zM24 26c8 0 12-6 12-14-8 0-12 6-12 14z"/>',hills:'<path d="M2 40l14-20 10 12 6-8 14 16z"/><circle cx="34" cy="10" r="4"/>',indoor:'<rect x="8" y="12" width="32" height="24" rx="3"/><circle cx="24" cy="24" r="6"/><path d="M14 12l3-4h14l3 4"/>',hotel:'<path d="M8 44V10h32v34M16 18h4M28 18h4M16 26h4M28 26h4M20 44v-8h8v8"/>'};
+var LCS={"Open":["ok","Open for shoots"],"Verify":["wait","Details being checked"],"Need contact":["info","Contact coming soon"],"Not allowing shoots":["no","Not allowing shoots now"],"Closed to public":["no","Closed to public"]};
+var lca="All",lcv="all",lcq="",lck=false;
+function lcVibes(r){var t=r[3]+" "+r[4],v=LCV.filter(function(x){return x[2].test(t)}).map(function(x){return x[0]});if(/hotel|resort|villa/i.test(r[4]))v.push("hotel");return v}
+function lcMain(r){var v=lcVibes(r);return ["heritage","beach","water","hills","nature","indoor","hotel"].filter(function(k){return v.indexOf(k)>=0})[0]||"hotel"}
+function lcMap(r){return "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(r[0].replace(/\s*\(.*?\)/,"")+" "+r[2]+" Sri Lanka")}
+function locations(){var ar=["All"];LOC.forEach(function(r){if(ar.indexOf(r[1])<0)ar.push(r[1])});
+var h='<section class="lchero"><div><span class="lcfree">Free for couples</span><h2>Find your perfect pre-shoot location</h2><p class="sub">Grand staircases, colonial halls, beaches, lagoons and hill-country views across Sri Lanka. Filter by area and vibe, open the map and see how to get permission. Spot something out of date? Tell us and we will update it.</p><div class="lcstat"><div><b>'+LOC.length+'</b><small>locations</small></div><div><b>'+(ar.length-1)+'</b><small>areas</small></div><div><b>Free</b><small>community updates</small></div></div></div>'
++'<svg class="lcart" viewBox="0 0 400 380" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M60 360V140a140 140 0 0 1 280 0v220" stroke-width="2.5"/><path d="M86 360V146a114 114 0 0 1 228 0v214" stroke-width="1" opacity=".6"/><g stroke-width="1.6"><path d="M120 360h160M128 340h144M136 320h128M144 300h112M152 280h96M160 260h80M168 240h64"/></g><path d="M120 360L168 240M280 360L232 240" stroke-width="1.6"/><g stroke-width="1.2"><path d="M104 360v-60M296 360v-60"/><circle cx="104" cy="288" r="8"/><circle cx="296" cy="288" r="8"/></g><path d="M200 26v22M188 38h24" stroke-width="1.4"/><g fill="currentColor" stroke="none"><circle cx="193" cy="214" r="6"/><path d="M186 222q7-6 14 0l3 18h-20z"/><circle cx="208" cy="213" r="5.5"/><path d="M203 220q6-4 11 0l12 20h-30z" opacity=".85"/></g><path d="M20 360h360" stroke-width="2"/></svg></section>'
++'<div class="lcbar"><div class="lcrow"><input class="in" id="lcq" type="search" placeholder="Search a place or town, e.g. Galle Fort, staircase" aria-label="Search locations" value="'+esc(lcq)+'"><label class="lctog"><input type="checkbox" id="lck"'+(lck?' checked':'')+'> Confirmed open only</label></div>'
++'<div class="lcrow"><span class="lclbl">Area</span><div class="lcchips">'+ar.map(function(a){return '<button type="button" class="chip" data-lca="'+esc(a)+'" aria-pressed="'+(a==lca)+'">'+esc(a)+'</button>'}).join("")+'</div></div>'
++'<div class="lcrow"><span class="lclbl">Vibe</span><div class="lcchips">'+[["all","All vibes"]].concat(LCV.map(function(v){return [v[0],v[1]]}),[["hotel","Hotels & resorts"]]).map(function(v){return '<button type="button" class="chip" data-lcv="'+v[0]+'" aria-pressed="'+(v[0]==lcv)+'">'+esc(v[1])+'</button>'}).join("")+'</div></div></div>'
++'<div id="lcform"></div><p class="lccount" id="lccount"></p><div class="lcgrid" id="lcgrid"></div>'
++'<section class="panel lccta"><div><h3 class="sec" style="margin:0">Know a beautiful spot we are missing?</h3><p style="margin:6px 0 0">Couples and photographers can suggest new locations or send updates on fees and permissions. Our team checks every update before it goes live.</p></div><button class="go" type="button" data-lcs="1" style="border:0;font:inherit;font-weight:600;cursor:pointer">Suggest a location</button></section>'
++'<section class="lctips"><h3 class="sec">Before you book a location</h3><ul><li>Hotels and private venues usually charge a shoot fee or ask you to book a room or meal. Call them first.</li><li>Public parks and heritage sites may need permission for professional cameras or drones.</li><li>Book early for weekends and plan for golden hour. Keep an indoor backup in case it rains.</li><li>Ask your photographer which places they have shot before. They often know who to contact.</li></ul><p class="lcnote">Details change often, so please confirm with each location before you book.</p></section>';
+$("pg-locations").innerHTML=h;lcRender()}
+function lcRender(){var g=$("lcgrid");if(!g)return;var q=lcq.trim().toLowerCase();
+var l=[];LOC.forEach(function(r,i){if((lca=="All"||r[1]==lca)&&(lcv=="all"||lcVibes(r).indexOf(lcv)>=0)&&(!lck||r[5]=="Open")&&(!q||r.join(" ").toLowerCase().indexOf(q)>=0))l.push(i)});
+$("lccount").textContent=l.length+" of "+LOC.length+" locations";
+g.innerHTML=l.length?l.map(function(i){var r=LOC[i],m=lcMain(r),s=LCS[r[5]]||LCS.Verify;
+return '<article class="lccard"><div class="lcph lc-'+m+'"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+LCI[m]+'</svg><span>'+esc(r[1])+'</span></div><div class="lcb"><h3>'+esc(r[0])+'</h3><div class="lcw">'+esc([r[2],r[4]].filter(Boolean).join(" · "))+'</div><span class="lcst lcs-'+s[0]+'">'+s[1]+'</span>'
++(r[3]?'<div class="lctags">'+r[3].split(",").map(function(t){return '<span>'+esc(t.trim())+'</span>'}).join("")+'</div>':'')
++(r[6]?'<p class="lcacc"><b>Access:</b> '+esc(r[6])+'</p>':'')+(r[7]?'<p class="lcnote">'+esc(r[7])+'</p>':'')
++'<div class="lcv">WedTrust vendors who shot here: coming soon</div><div class="lcacts"><a class="go" href="'+lcMap(r)+'" target="_blank" rel="noopener">Open map</a><button type="button" class="chip" data-lcu="'+i+'">Update / report</button></div></div></article>'}).join(""):'<div class="none" style="grid-column:1/-1">No locations match. Try another area or vibe.</div>'}
+function lcForm(i){var nw=i==null,f=$("lcform");
+f.innerHTML='<div class="panel lcf"><h3 class="sec" style="margin-top:0">'+(nw?'Suggest a location':'Update: '+esc(LOC[i][0]))+'</h3>'
++'<label for="lfn">Location name</label><input class="in" id="lfn" maxlength="120" value="'+(nw?'':esc(LOC[i][0]))+'">'
++'<label for="lfw">What is this about?</label><select class="in" id="lfw">'+["Fee or permission changed","Now closed / not allowing shoots","Wrong map location","New location","Other"].map(function(o){return '<option'+(nw&&o=="New location"?' selected':'')+'>'+o+'</option>'}).join("")+'</select>'
++'<label for="lfm">Details</label><textarea class="in" id="lfm" rows="4" maxlength="1000" placeholder="e.g. They now charge a shoot fee; call the front office first"></textarea>'
++'<label for="lfr">I am a</label><select class="in" id="lfr"><option>Couple</option><option>Photographer / Videographer</option><option>Location owner</option></select>'
++'<label for="lfe">Your email (so we can follow up)</label><input class="in" id="lfe" type="email" maxlength="190" value="'+(ME?esc(ME.email||""):"")+'">'
++'<p id="lfo" class="lcnote"></p><div class="row"><button class="go" type="button" data-lcsend="1" style="border:0;font:inherit;font-weight:600;cursor:pointer">Send update</button><button class="chip" type="button" data-lcx="1">Close</button></div></div>';
+f.scrollIntoView({behavior:"smooth",block:"start"});$("lfm").focus()}
+$("pg-locations").onclick=function(e){var t=e.target.closest("button");if(!t)return;var d=t.dataset;
+if(d.lca){lca=d.lca;document.querySelectorAll("[data-lca]").forEach(function(c){c.setAttribute("aria-pressed",c===t)});lcRender()}
+if(d.lcv){lcv=d.lcv;document.querySelectorAll("[data-lcv]").forEach(function(c){c.setAttribute("aria-pressed",c===t)});lcRender()}
+if(d.lcu)lcForm(+d.lcu);if(d.lcs)lcForm(null);if(d.lcx)$("lcform").innerHTML="";
+if(d.lcsend){var o=$("lfo"),x={loc:$("lfn").value.trim(),what:$("lfw").value,body:$("lfm").value.trim(),who:$("lfr").value,email:$("lfe").value.trim()};
+if(!x.loc||!x.body||!/^\S+@\S+\.\S+$/.test(x.email)){o.textContent="Please fill the location name, details and a valid email.";return}
+t.disabled=true;o.textContent="Sending…";api("loc_suggest",x).then(function(r){t.disabled=false;if(r.error){o.textContent=r.error;return}$("lcform").innerHTML='<div class="panel lcf"><b>Thank you!</b> The WedTrust team will check your update before it goes live.</div>'})}};
+$("pg-locations").oninput=function(e){if(e.target.id=="lcq"){lcq=e.target.value;lcRender()}};
+$("pg-locations").onchange=function(e){if(e.target.id=="lck"){lck=e.target.checked;lcRender()}};
 /* ===== Sponsored ads ===== */
 var ADPG={home:1,vendors:1,vendor:1,planner:1,protect:1,review:1,legal:1},ADT=null,ADK=0,ADN="home",ADI=-1,ADMQ=window.matchMedia?matchMedia("(min-width:1320px)"):{matches:false};
 function adCard(a){var i=IX[a.vendor_id];if(i===undefined)return '';var v=V[i],pr='#vendor-'+VID[i];
@@ -717,10 +871,14 @@ var EX={};(d.ext||[]).forEach(function(r){(EX[r.vendor_id]=EX[r.vendor_id]||[]).
 d.vendors.forEach(function(v){var ph=PH[v.id]||[];h+='<div class="panel" style="margin-bottom:10px"><b>'+esc(v.name)+'</b><span class="tag">'+esc(v.status)+'</span><br><small>'+esc(v.category)+' · '+esc(v.district)+' · '+esc(v.email)+(+v.verified?' · email confirmed':' · email NOT confirmed')+' · WhatsApp '+esc(v.whatsapp)+' · From '+fm(+v.price)+'</small>'+(v.fb?'<br><small><a href="'+esc(v.fb)+'" target="_blank" rel="noopener nofollow">'+esc(v.fb)+'</a></small>':'')+(v.about?'<p>'+esc(v.about)+'</p>':'')+((v.logo||v.cover)?'<div class="row" style="margin-top:8px;gap:10px">'+["logo","cover"].filter(function(k){return v[k]}).map(function(k){return '<span style="display:inline-flex;flex-direction:column;gap:4px;align-items:center"><a href="'+esc(v[k])+'" target="_blank" rel="noopener"><img src="'+esc(v[k])+'" alt="'+k+'" style="width:'+(k=="logo"?'64px;height:64px;border-radius:50%':'150px;height:50px;border-radius:6px')+';object-fit:cover"></a><button class="chip" data-abd="'+k+'" data-vid="'+v.id+'">Remove '+k+'</button></span>'}).join("")+'</div>':'')+(ph.length?'<div class="row" style="margin-top:8px;gap:6px">'+ph.map(function(p){return '<span style="display:inline-flex;flex-direction:column;gap:4px;align-items:center"><a href="'+esc(p.url)+'" target="_blank" rel="noopener"><img src="'+esc(p.url)+'" alt="" style="width:72px;height:90px;object-fit:cover;border-radius:6px"></a><button class="chip" data-dp="'+p.id+'">Delete</button></span>'}).join("")+'</div>':'')+((EX[v.id]||+v.fbok)?'<div style="margin-top:10px"><b>Facebook reviews</b> <small>'+(EX[v.id]||[]).length+' of 10</small>'+(EX[v.id]||[]).map(function(r){return '<div class="rv"><b>'+esc(r.name)+'</b><span class="tag">'+esc(r.status)+'</span> <small>'+esc(r.rdate)+'</small><div>'+recTxt(r)+'</div><p>'+esc(r.body)+'</p><a href="'+esc(r.url)+'" target="_blank" rel="noopener nofollow">Check on Facebook</a> '+(r.status!="approved"?'<button class="chip" data-xa="'+r.id+'">Approve</button>':'')+'<button class="chip" data-xx="'+r.id+'">Delete</button></div>'}).join("")+(+v.fbok&&(EX[v.id]||[]).length<10?'<details style="margin-top:8px"><summary>Add a Facebook review for this vendor</summary>'+extForm(v.id)+'<p><button class="go" data-xadd="'+v.id+'" style="border:0;font:inherit;cursor:pointer">Add</button></p></details>':'')+'</div>':'')+'<div class="row" style="margin-top:8px">'+(v.status!="approved"?'<button class="go" data-av="'+v.id+'" data-st="approved" style="border:0;font:inherit;cursor:pointer">Approve</button>':'')+(v.status!="rejected"?'<button class="chip" data-fb="'+v.id+'" data-on="'+(+v.fbok?0:1)+'">'+(+v.fbok?'Turn off Facebook reviews':'Allow Facebook reviews')+'</button>':'')+(v.status!="rejected"?'<button class="chip" data-av="'+v.id+'" data-st="rejected">'+(v.status=="approved"?"Take down":"Reject")+'</button>':'')+'</div></div>'});
 var ads=d.ads||[];h+='<h3 class="sec">Ads</h3>';if(!ads.length)h+='<div class="none">No ads yet.</div>';
 ads.forEach(function(a){h+='<div class="panel" style="margin-bottom:10px"><div class="adrow" style="border:0;padding:0"><a href="'+esc(a.url)+'" target="_blank" rel="noopener"><img src="'+esc(a.url)+'" alt="Ad photo"></a><div><b>'+esc(a.title)+'</b> <span class="tag">'+esc(adState(a))+'</span>'+(a.body?'<p style="margin:4px 0">'+esc(a.body)+'</p>':'')+'<small>'+esc(a.vendor)+' · '+esc(a.category)+' · button: '+(a.cta=="whatsapp"?"WhatsApp":"View profile")+' · '+adNum(a)+'</small><div class="row" style="margin-top:8px">'+(a.status!="approved"||(+a.ends&&a.ends*1000<Date.now())?'<select class="in" id="ad'+a.id+'" aria-label="How long"><option value="7">7 days</option><option value="14">14 days</option><option value="30" selected>30 days</option><option value="90">90 days</option><option value="0">No end date</option></select><button class="go" data-aap="'+a.id+'" style="border:0;font:inherit;cursor:pointer">Approve</button>':'')+(a.status!="rejected"?'<button class="chip" data-arj="'+a.id+'">'+(a.status=="approved"?"Take down":"Reject")+'</button>':'')+'<button class="chip" data-axd="'+a.id+'">Delete</button></div></div></div></div>'});
+var ls=d.locsug||[];h+='<h3 class="sec">Location updates from couples and vendors</h3>';if(!ls.length)h+='<div class="none">No location updates yet.</div>';
+ls.forEach(function(x){h+='<div class="rv"><b>'+esc(x.loc)+'</b> <span class="tag">'+esc(x.status)+'</span> <small>'+esc(x.what)+' · '+esc(x.who)+' · '+esc(x.email)+' · '+new Date(x.created*1000).toLocaleDateString("en-GB")+'</small><p>'+esc(x.body)+'</p>'+(x.status!="done"?'<button class="chip" data-lsd="'+x.id+'">Mark as done</button> ':'')+'<button class="chip" data-lsx="'+x.id+'">Delete</button></div>'});
 h+='<h3 class="sec">Latest reviews</h3>';if(!d.reviews.length)h+='<div class="none">No reviews yet.</div>';
 d.reviews.forEach(function(r){h+='<div class="rv"><b>'+esc(r.name)+'</b> <small>'+esc(r.email)+' → '+esc(r.vendor)+' · '+(+r.rating).toFixed(1)+' ★ · '+new Date(r.created*1000).toLocaleDateString("en-GB")+'</small><p>'+esc(r.body)+'</p><button class="chip" data-dr="'+r.id+'">Delete review</button></div>'});
 $("pg-admin").innerHTML=h})}
 $("pg-admin").onclick=function(e){var d=e.target.dataset;
+if(d.lsd){api("admin_locsug",{id:+d.lsd,status:"done"}).then(function(r){if(r.error){alert(r.error);return}admin()})}
+if(d.lsx&&confirm("Delete this location update?")){api("admin_locsug",{id:+d.lsx,status:"delete"}).then(function(r){if(r.error){alert(r.error);return}admin()})}
 if(d.aap){api("admin_ad",{id:+d.aap,status:"approved",days:+$("ad"+d.aap).value}).then(function(r){if(r.error){alert(r.error);return}load().then(admin)})}
 if(d.arj){api("admin_ad",{id:+d.arj,status:"rejected"}).then(function(r){if(r.error){alert(r.error);return}load().then(admin)})}
 if(d.axd&&confirm("Delete this ad?")){api("ad_delete",{id:+d.axd}).then(function(r){if(r.error){alert(r.error);return}load().then(admin)})}

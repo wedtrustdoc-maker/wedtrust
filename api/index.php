@@ -60,6 +60,8 @@ function migrate(PDO $p): void {
   }
   $p->exec("CREATE TABLE IF NOT EXISTS wt_ext (id $id, vendor_id $ref NOT NULL, name VARCHAR(60) NOT NULL, rec TINYINT NOT NULL DEFAULT 0,
     body TEXT NOT NULL, url VARCHAR(300) NOT NULL, rdate VARCHAR(20) NOT NULL DEFAULT '', status VARCHAR(10) NOT NULL DEFAULT 'pending', created INT NOT NULL)$tail");
+  $p->exec("CREATE TABLE IF NOT EXISTS wt_locsug (id $id, loc VARCHAR(120) NOT NULL, what VARCHAR(40) NOT NULL, body TEXT NOT NULL,
+    who VARCHAR(40) NOT NULL, email VARCHAR(190) NOT NULL, status VARCHAR(10) NOT NULL DEFAULT 'new', created INT NOT NULL)$tail");
   $p->exec("CREATE TABLE IF NOT EXISTS wt_hits (k VARCHAR(120) NOT NULL, t INT NOT NULL)$tail");
   $p->exec("CREATE TABLE IF NOT EXISTS wt_ads (id $id, vendor_id $ref NOT NULL, title VARCHAR(60) NOT NULL, body VARCHAR(160) NOT NULL DEFAULT '',
     cta VARCHAR(10) NOT NULL DEFAULT 'profile', image VARCHAR(120) NOT NULL, status VARCHAR(10) NOT NULL DEFAULT 'pending',
@@ -332,7 +334,8 @@ case 'admin':
   $vs = $p->query("SELECT v.*, u.email, u.verified FROM wt_vendors v JOIN wt_users u ON u.id=v.user_id ORDER BY (v.status='pending') DESC, v.created DESC")->fetchAll(); $vs = array_map('brandUrls', $vs);
   $rs = $p->query('SELECT r.id,r.rating,r.body,r.created,u.name,u.email,v.name AS vendor FROM wt_reviews r JOIN wt_users u ON u.id=r.user_id JOIN wt_vendors v ON v.id=r.vendor_id ORDER BY r.created DESC LIMIT 200')->fetchAll();
   $n = $p->query('SELECT role, COUNT(*) c FROM wt_users GROUP BY role')->fetchAll();
-  out(['vendors' => $vs, 'reviews' => $rs, 'users' => $n, 'photos' => photosOf(array_column($vs, 'id')), 'ext' => extOf(array_column($vs, 'id'), false), 'ads' => adsOf(null)]);
+  $ls = $p->query('SELECT * FROM wt_locsug ORDER BY (status=\'new\') DESC, created DESC LIMIT 200')->fetchAll();
+  out(['locsug' => $ls, 'vendors' => $vs, 'reviews' => $rs, 'users' => $n, 'photos' => photosOf(array_column($vs, 'id')), 'ext' => extOf(array_column($vs, 'id'), false), 'ads' => adsOf(null)]);
 
 case 'admin_vendor':
   if (!$isPost) fail('Bad request.', 405);
@@ -487,6 +490,26 @@ case 'admin_ad':
   if (!in_array($st, ['approved', 'rejected', 'pending'], true)) fail('Bad status.');
   $days = max(0, min(366, (int)($b['days'] ?? 0)));
   db()->prepare('UPDATE wt_ads SET status=?, ends=? WHERE id=?')->execute([$st, $st === 'approved' && $days ? time() + $days * 86400 : 0, (int)($b['id'] ?? 0)]);
+  out(['ok' => true]);
+
+case 'loc_suggest':
+  if (!$isPost) fail('Bad request.', 405);
+  $loc = s($b['loc'] ?? '', 120); $body = s($b['body'] ?? '', 1000); $email = strtolower(s($b['email'] ?? '', 190));
+  $what = in_array($b['what'] ?? '', ['Fee or permission changed', 'Now closed / not allowing shoots', 'Wrong map location', 'New location', 'Other'], true) ? $b['what'] : 'Other';
+  $who = in_array($b['who'] ?? '', ['Couple', 'Photographer / Videographer', 'Location owner'], true) ? $b['who'] : 'Couple';
+  if ($loc === '' || $body === '') fail('Please fill the location name and details.');
+  if (!filter_var($email, FILTER_VALIDATE_EMAIL)) fail('Please enter a valid email.');
+  limit('locsug', 5, 3600);
+  db()->prepare('INSERT INTO wt_locsug (loc,what,body,who,email,created) VALUES (?,?,?,?,?,?)')->execute([$loc, $what, $body, $who, $email, time()]);
+  if (!empty($CFG['admin_email'])) mailto($CFG['admin_email'], 'Location update: ' . $loc, "$what\nFrom: $who ($email)\n\n$body\n\nSee it in the admin page: " . site() . "/#admin");
+  out(['ok' => true]);
+
+case 'admin_locsug':
+  if (!$isPost) fail('Bad request.', 405);
+  need('admin'); $st = (string)($b['status'] ?? ''); $lid = (int)($b['id'] ?? 0);
+  if ($st === 'delete') db()->prepare('DELETE FROM wt_locsug WHERE id=?')->execute([$lid]);
+  elseif ($st === 'done') db()->prepare("UPDATE wt_locsug SET status='done' WHERE id=?")->execute([$lid]);
+  else fail('Bad status.');
   out(['ok' => true]);
 
 case 'ad_stat':
