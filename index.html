@@ -331,6 +331,10 @@ h3.sec{font-size:clamp(30px,4.4vw,52px);margin:0}
 .adrow{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start;border-top:1px solid var(--line);padding:12px 0}.adrow img{width:120px;height:90px;object-fit:cover;border-radius:10px;flex:none}.adrow>div{flex:1;min-width:190px}
 </style>
 <style>
+/* Vendor invite */
+.vsh{margin:14px 0}.vsh .row{display:flex;gap:8px;flex-wrap:wrap}.vsh .go{text-decoration:none}
+.vben{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin:0 0 14px}
+.vben div{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px}.vben b{display:block;color:var(--ink)}.vben span{font-size:13px;color:var(--mute)}
 /* Shoot locations guide */
 #pg-locations,#pg-locations *{min-width:0}
 .lchero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:24px;align-items:center;margin-bottom:18px}
@@ -514,6 +518,12 @@ function route(){var p=(location.hash.slice(1)||"home").split("-"),n=p[0],i=(p[1
 PAGES.forEach(function(x){$("pg-"+x).hidden=x!=n});var on=(n=="vendor"||n=="review")?"vendors":(n=="book"||n=="track"||n=="ext")?"protect":n=="dashboard"?"join":n=="admin"?"account":n;document.querySelectorAll(".nav a").forEach(function(a){a.classList.toggle("on",a.getAttribute("href")=="#"+on)});
 if(n=="home")home();if(n=="vendors")vendors();if(n=="vendor"){ap=0;vendor(i)}if(n=="review")review(i);if(n=="join")join();if(n=="protect")protect();if(n=="book")book(i);if(n=="track")track();if(n=="ext")ext(i);if(n=="dashboard")dash();if(n=="legal")legal();if(n=="account")account();if(n=="admin")admin();if(n=="locations")locations();adsShow(n,i);window.scrollTo(0,0)}
 window.onhashchange=route;
+/* ===== Vendor invite (share) ===== */
+var VSHARE="ආයුබෝවන් 🙏 WedTrust.lk එකට wedding vendors ලා එකතු වෙනවා 💍\nPhotographers, videographers, bridal, music, decor – ඔයාගේ business එකට free profile එකක් හදාගෙන, packages, photos, WhatsApp අංකය couples ලට පෙන්නන්න, ඇත්ත reviews එකතු කරගන්න පුළුවන්.\n100% FREE, commission නෑ ✅\n👉 https://wedtrust.lk/#join";
+function vshareBox(t,sub){return '<div class="panel vsh"><b>'+t+'</b><p style="margin:4px 0 10px">'+sub+'</p><div class="row"><a class="go" href="https://wa.me/?text='+encodeURIComponent(VSHARE)+'" target="_blank" rel="noopener">Share on WhatsApp</a><button class="chip" type="button" data-vcopy="1">Copy invite message</button></div><p class="none vshm" role="status" style="margin:8px 0 0"></p></div>'}
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-vcopy]");if(!b)return;var m=b.parentNode.parentNode.querySelector(".vshm");
+function ok(){if(m)m.textContent="Copied. Paste it in WhatsApp, Messenger or a group."}
+if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(VSHARE).then(ok,function(){if(m)m.textContent=VSHARE})}else if(m)m.textContent=VSHARE});
 /* ===== Shoot locations guide ===== */
 var LOC=[
 ["Maniumpathy","Colombo","Colombo 3","Heritage, Colonial villa","Boutique hotel","Open","Contact hotel for shoot booking / fee",""],
@@ -791,11 +801,12 @@ var id=V[i][11];load().then(function(){$("rm").innerHTML='<span class="okc">'+es
 function join(){if(ME&&ME.role=="vendor"){location.hash="dashboard";return}
 var h='<h2>For wedding vendors</h2><p class="sub" style="text-align:left">Create your vendor account with your email and a password. WedTrust checks every business before the profile goes live.</p>';
 if(ME){$("pg-join").innerHTML=h+'<div class="panel"><b>You are logged in as a couple</b><p>Log out first to create a vendor account with a different email.</p><a class="go alt" href="#account">My account</a></div>';return}
-h+='<div class="panel">'+vform({},true)+'<label class="chk"><input type="checkbox" id="a2"> I understand WedTrust publishes every review, good or bad, and I can reply to each one publicly</label><label class="chk"><input type="checkbox" id="a3"> I agree to WedTrust helping to resolve delays with my clients</label><p><button class="go" id="jb" style="border:0;font:inherit;cursor:pointer">Register my business</button></p><div id="jm" role="status"></div></div><p class="warn">Already registered? <a href="#account">Log in</a> to open your vendor dashboard.</p>';
+h+='<div class="vben"><div><b>100% free</b><span>No fee, no commission</span></div><div><b>Real reviews</b><span>From couples who booked you</span></div><div><b>WhatsApp button</b><span>Couples message you directly</span></div><div><b>Your album</b><span>Packages, prices and 12 photos</span></div></div>';
+h+='<div class="panel">'+vform({},true)+'<label class="chk"><input type="checkbox" id="a2"> I understand WedTrust publishes every review, good or bad, and I can reply to each one publicly</label><label class="chk"><input type="checkbox" id="a3"> I agree to WedTrust helping to resolve delays with my clients</label><p><button class="go" id="jb" style="border:0;font:inherit;cursor:pointer">Register my business</button></p><div id="jm" role="status"></div></div><p class="warn">Already registered? <a href="#account">Log in</a> to open your vendor dashboard.</p>'+vshareBox("Know another wedding vendor?","Send them this free invitation in one tap.");
 $("pg-join").innerHTML=h;
 $("jb").onclick=function(){var bt=this,d=vdataForm();if(!($("a2").checked&&$("a3").checked)){msg("jm","Please tick both agreements.");return}
 d.role="vendor";d.agree=1;d.name=val("fname");d.email=val("femail");d.password=$("fpass").value;busy(bt,true);
-api("register",d).then(function(r){busy(bt,false);if(r.error){msg("jm",r.error);return}$("pg-join").innerHTML='<h2>Check your email</h2><div class="panel"><b>Almost done</b><p>'+esc(r.message)+'</p><p>After you confirm, WedTrust reviews your business. Your profile goes live once it is approved.</p><a class="go" href="#account">Go to log in</a></div>'})}}
+api("register",d).then(function(r){busy(bt,false);if(r.error){msg("jm",r.error);return}$("pg-join").innerHTML='<h2>Check your email</h2><div class="panel"><b>Almost done</b><p>'+esc(r.message)+'</p><p>After you confirm, WedTrust reviews your business. Your profile goes live once it is approved.</p><a class="go" href="#account">Go to log in</a></div>'+vshareBox("Invite your vendor friends","Photographers, bridal artists, bands and decorators you work with can join free too.")})}}
 function dash(){var h='<h2>Vendor dashboard</h2>';
 if(!ME){$("pg-dashboard").innerHTML=h+needLogin("Log in with the email and password you registered with.");return}
 if(ME.role!="vendor"||!MV){$("pg-dashboard").innerHTML=h+'<div class="panel"><b>This page is for vendor accounts</b><p>'+(ME.role=="admin"?'Open the <a href="#admin">admin page</a>.':'Register your business at <a href="#join">For vendors</a> with a different email.')+'</p></div>';return}
@@ -803,6 +814,7 @@ var i=IX[MV.id],st={pending:"Waiting for WedTrust approval",approved:"Live on We
 h+='<p class="sub" style="text-align:left">'+esc(MV.name)+' · '+esc(MV.category)+' · '+esc(MV.district)+' <span class="tag">'+st+'</span></p>';
 if(i!==undefined)h+='<div class="stats"><div><b>'+(cnt(i)?rate(i).toFixed(1)+' ★':'-')+'</b><small>Rating</small></div><div><b>'+cnt(i)+'</b><small>Reviews</small></div><div><b><a href="#vendor-'+MV.id+'" style="color:inherit">View</a></b><small>Public page</small></div></div>';
 else h+='<p class="warn">Your public page appears after WedTrust approves your business.</p>';
+h+=vshareBox("Invite vendors you work with","Bring the photographers, bridal artists, bands and decorators you work with to WedTrust. It is free for them too.");
 h+='<div class="panel"><b>Logo and cover photo</b><p class="none" style="margin:4px 0 0">Your logo shows in a circle like a Facebook profile picture. The cover photo runs across the top of your page; a wide landscape photo works best.</p>'+["logo","cover"].map(function(k){var u=MV[k];return '<div class="bm"><span class="pv" style="width:'+(k=="logo"?'72px;height:72px;border-radius:50%':'144px;height:48px;border-radius:8px')+(u?';background-image:url(\''+esc(u)+'\')':'')+'"></span><div style="flex:1;min-width:180px"><b>'+(k=="logo"?"Logo":"Cover photo")+'</b><br><input class="in" type="file" accept="image/jpeg,image/png,image/webp" data-bu="'+k+'" aria-label="Upload '+k+'" style="margin-top:6px">'+(u?' <button class="chip" data-bd="'+k+'">Remove</button>':'')+'</div></div>'}).join("")+'<div id="bmm" role="status"></div></div>';
 h+='<div class="panel"><b>Business profile</b>'+vform(MV,false)+'<p><button class="go" id="vsave" style="border:0;font:inherit;cursor:pointer">Save profile</button></p><div id="vm" role="status"></div></div>'+albumMgr()+fbMgr()+adMgr();
 h+='<h3 class="sec">Reviews</h3>';var rs=i!==undefined?(L[i]||[]):[];if(!rs.length)h+='<div class="none">No reviews yet.</div>';
