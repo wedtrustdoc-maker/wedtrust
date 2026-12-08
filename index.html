@@ -201,7 +201,12 @@ h3.sec{font-size:clamp(30px,4.4vw,52px);margin:0}
 .mos{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:clamp(150px,22vw,290px);gap:10px}
 .mos img{width:100%;height:100%;object-fit:cover;display:block;border-radius:16px;margin:0}
 .mos .m1{grid-row:1/3;border-radius:999px 999px 16px 16px}.mos .m2{grid-column:2/4}
-@media (max-width:620px){.mos{grid-template-columns:1fr 1fr;grid-auto-rows:44vw}.mos .m1{grid-column:1/3;grid-row:auto;border-radius:16px;object-position:50% 30%}.mos .m2{grid-column:auto}}
+.mos .mt{position:relative;overflow:hidden;border-radius:16px;min-width:0;min-height:0}.mos .mt.m1{border-radius:999px 999px 16px 16px}.mos .mt img{border-radius:inherit}
+.mos .mt .nx{position:absolute;inset:0;opacity:0;transition:opacity 1.4s ease;object-position:50% 40%}.mos .mt .nx.on{opacity:1}
+.mos .mt .by{position:absolute;left:12px;bottom:12px;z-index:2;max-width:calc(100% - 24px);padding:5px 12px;border-radius:999px;background:rgba(30,8,14,.62);color:#fff;font:500 12px/1.3 Jost,sans-serif;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .8s ease}
+.mos .mt .by.on{opacity:1}.mos .mt .by:hover,.mos .mt .by:focus{background:#560e1b;outline:none}
+@media (prefers-reduced-motion:reduce){.mos .mt .nx,.mos .mt .by{transition:none}}
+@media (max-width:620px){.mos{grid-template-columns:1fr 1fr;grid-auto-rows:44vw}.mos .m1{grid-column:1/3;grid-row:auto;border-radius:16px;object-position:50% 30%}.mos .m2{grid-column:auto}.mos .mt.m1{border-radius:16px}}
 
 /* quote, vendor band, cta */
 .q{background:none;padding:0;margin:clamp(64px,10vw,120px) auto 0;max-width:30em;text-align:center;font:500 clamp(26px,3.6vw,42px)/1.2 "Cormorant Garamond",Georgia,serif;color:var(--ink)}
@@ -472,6 +477,21 @@ var out=a.slice(0,8).map(function(x){var i=x[0],r=x[1];return '<div class="rsl-s
 if(out.length<8){var f=[];Object.keys(EXT).forEach(function(k){(EXT[k]||[]).forEach(function(r){if(V[k]&&(+r.rec==0||+r.rec>=4))f.push([+k,r])})});
 f.slice(0,8-out.length).forEach(function(x){var i=x[0],r=x[1];out.push('<div class="rsl-st">'+(+r.rec?stars(+r.rec):'<b>Recommends</b>')+'</div><blockquote>'+esc(r.body)+'</blockquote><figcaption><b>'+esc(r.name)+'</b> · From Facebook<br>on <a href="#vendor-'+VID[i]+'">'+esc(V[i][0])+'</a></figcaption>')})}
 return out}
+/* home mosaic: random vendor album photos */
+var MOS=null;
+function mosInit(){clearInterval(MOS);var T=[].slice.call(document.querySelectorAll(".mos .mt"));if(!T.length)return;
+var P=[];V.forEach(function(v,i){(v[10]||[]).forEach(function(p){if(p[2])P.push([p[2],i,p[0]])})});if(!P.length)return;
+var still=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches,last=-1,busy={};
+function shown(){return T.map(function(t){return t.dataset.u||""})}
+function pick(){var on=shown(),f=P.filter(function(p){return on.indexOf(p[0])<0});if(!f.length)f=P;return f[Math.floor(Math.random()*f.length)]}
+function put(t,k){if(busy[k])return;var p=pick();if(t.dataset.u==p[0])return;busy[k]=1;var im=new Image();im.className="nx";im.alt=p[2]?p[2]+" by "+V[p[1]][0]:"Wedding photo by "+V[p[1]][0];im.decoding="async";
+im.onload=function(){var by=document.createElement("a");by.className="by";by.href="#vendor-"+VID[p[1]];by.textContent="By "+V[p[1]][0];
+var old=[].slice.call(t.querySelectorAll(".nx,.by"));t.appendChild(im);t.appendChild(by);t.dataset.u=p[0];
+requestAnimationFrame(function(){requestAnimationFrame(function(){im.classList.add("on");by.classList.add("on");old.forEach(function(o){if(o.classList.contains("by"))o.classList.remove("on")})})});
+setTimeout(function(){old.forEach(function(o){o.remove()});busy[k]=0},still?0:1500)};im.onerror=function(){busy[k]=0};im.src=p[0]}
+if(still){T.forEach(function(t,k){put(t,k)});return}
+var sec=T[0].parentNode;setTimeout(function(){if(document.body.contains(sec))put(T[0],0)},1200);
+MOS=setInterval(function(){if(!document.body.contains(sec)){clearInterval(MOS);return}if(document.hidden)return;var k;do{k=Math.floor(Math.random()*T.length)}while(k==last&&T.length>1);last=k;put(T[k],k)},3200)}
 var RSL=null,rsi=0;
 function rslGo(k){var S=document.querySelectorAll(".rsl-s"),D=document.querySelectorAll(".rsl-dots button");if(!S.length)return;rsi=(k+S.length)%S.length;
 [].forEach.call(S,function(x,j){x.className="rsl-s"+(j==rsi?" on":"");x.setAttribute("aria-hidden",j==rsi?"false":"true")});[].forEach.call(D,function(x,j){x.setAttribute("aria-current",j==rsi?"true":"false")})}
@@ -500,13 +520,13 @@ var pos=["50% 40%","24% 50%","50% 40%"];
 if(top.length)h+='<div class="hd"><div><h3 class="sec">Top rated vendors</h3><p>Ranked by reviews from real couples.</p></div><a class="lnk" href="#vendors">See all</a></div><div class="vg">'
 +top.map(function(i,n){var v=V[i];return '<a class="vc" href="#vendor-'+VID[i]+'"><span class="vi" style="background:'+grad(i)+'">'+((v[14]||v[10][0])?'<img src="'+esc(v[14]||v[10][0][2])+'" alt="" loading="lazy">':'')+(v[6]?'<em class="tg">Verified</em>':'')+'</span><span class="vt"><b>'+esc(v[0])+'</b><small>'+v[1]+', '+v[2]+'</small><span class="vm"><span>★ '+rate(i).toFixed(1)+' ('+cnt(i)+')</span><span>'+pt(v,0)+'</span></span></span></a>'}).join("")+'</div>';
 h+='<section class="pt"><h3 class="sec">Photos and videos delivered on time, or we step in</h3><p class="sub">Book a verified photographer or videographer with WedTrust Protect. Track every delivery, and we follow up if a deadline is missed.</p><a class="go" href="#protect">How Protect works</a></section>';
-h+='<div class="hd"><div><h3 class="sec">Moments worth trusting</h3></div></div><div class="mos">'+[["head","Bride under a veil holding white roses"],["arch","Couple kissing beneath fireworks"],["bw","Black and white portrait of a laughing couple"],["hands","Bride in white saree on a staircase, in black and white"]].map(function(k,n){return im(k[0],"m"+(n+1),k[1])}).join("")+'</div>';
+h+='<div class="hd"><div><h3 class="sec">Moments worth trusting</h3></div></div><div class="mos">'+[["head","Bride under a veil holding white roses"],["arch","Couple kissing beneath fireworks"],["bw","Black and white portrait of a laughing couple"],["hands","Bride in white saree on a staircase, in black and white"]].map(function(k,n){return '<div class="mt m'+(n+1)+'">'+im(k[0],"m"+(n+1),k[1])+'</div>'}).join("")+'</div>';
 if(RP.length)h+='<blockquote class="q">“'+RP[0][2]+'”<cite>'+RP[0][0]+' · Verified booking</cite></blockquote>';
 h+='<section class="vb"><div><b>Are you a wedding vendor?</b><small>Claim your free profile and collect verified reviews.</small></div><a class="go alt" href="#join">Claim your profile</a></section>';
 var rsl=reviewSlides(),bg='background:linear-gradient(rgba(40,6,14,.74),rgba(40,6,14,.8)),url(\''+IMG.arch+'\') center/cover';
 h+=rsl.length?'<section class="cta rsl" style="'+bg+'" aria-roledescription="carousel" aria-label="Reviews from couples"><p class="rsl-k">What couples are saying</p><div class="rsl-v" aria-live="polite">'+rsl.map(function(x,k){return '<figure class="rsl-s'+(k?'':' on')+'" aria-hidden="'+(k?'true':'false')+'">'+x+'</figure>'}).join("")+'</div>'+(rsl.length>1?'<div class="rsl-ui"><button data-rs="-1" aria-label="Previous review">‹</button><span class="rsl-dots">'+rsl.map(function(x,k){return '<button data-rd="'+k+'" aria-label="Review '+(k+1)+'" aria-current="'+(k?'false':'true')+'"></button>'}).join("")+'</span><button data-rs="1" aria-label="Next review">›</button></div>':'')+'<a class="go" href="#vendors">Find your vendors</a></section>'
 :'<section class="cta" style="'+bg+'"><h3>Ready to plan your big day?</h3><a class="go" href="#planner">Start with my budget</a></section>';
-$("pg-home").innerHTML=h;mount();covInit();rslInit()}
+$("pg-home").innerHTML=h;mount();covInit();rslInit();mosInit()}
 $("pg-home").onclick=function(e){var rb=e.target.closest("[data-rs],[data-rd]");if(rb){if(rb.dataset.rs)rslGo(rsi+ +rb.dataset.rs);else rslGo(+rb.dataset.rd);return}var t=e.target.closest("[data-c]");if(t){vc=t.dataset.c;vs="";vq="";location.hash="vendors";return}if(e.target.dataset.go)goS()};
 $("pg-home").onkeydown=function(e){if(e.key=="Enter"&&e.target.id=="hq")goS()};
 function goS(){vq=$("hq").value.trim();vc="All";vs="";location.hash="vendors"}
