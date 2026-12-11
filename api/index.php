@@ -66,6 +66,9 @@ function migrate(PDO $p): void {
   $p->exec("CREATE TABLE IF NOT EXISTS wt_ads (id $id, vendor_id $ref NOT NULL, title VARCHAR(60) NOT NULL, body VARCHAR(160) NOT NULL DEFAULT '',
     cta VARCHAR(10) NOT NULL DEFAULT 'profile', image VARCHAR(120) NOT NULL, status VARCHAR(10) NOT NULL DEFAULT 'pending',
     ends INT NOT NULL DEFAULT 0, views INT NOT NULL DEFAULT 0, clicks INT NOT NULL DEFAULT 0, created INT NOT NULL)$tail");
+  // Site stats: daily counts only (no names, emails or IP addresses). One row per day + event + page + vendor + source.
+  $p->exec("CREATE TABLE IF NOT EXISTS wt_events (day VARCHAR(10) NOT NULL, ev VARCHAR(20) NOT NULL, page VARCHAR(20) NOT NULL DEFAULT '',
+    vid INT NOT NULL DEFAULT 0, src VARCHAR(40) NOT NULL DEFAULT '', n INT NOT NULL DEFAULT 0)$tail");
 }
 
 function body(): array { $j = json_decode(file_get_contents('php://input') ?: '{}', true); return is_array($j) ? $j : []; }
@@ -194,6 +197,18 @@ function adFields(array $b): array {
   if (mb_strlen($f['title']) < 3) fail('Please write a short headline for your ad.');
   return $f;
 }
+/* Site stats. Days are Sri Lanka days (UTC+5:30). */
+function statDay(int $daysAgo = 0): string { return gmdate('Y-m-d', time() + 19800 - $daysAgo * 86400); }
+function bump(string $ev, string $page = '', int $vid = 0, string $src = ''): void {
+  try {
+    $p = db(); $k = [statDay(), $ev, $page, $vid, $src];
+    $st = $p->prepare('UPDATE wt_events SET n=n+1 WHERE day=? AND ev=? AND page=? AND vid=? AND src=?'); $st->execute($k);
+    if (!$st->rowCount()) $p->prepare('INSERT INTO wt_events (day,ev,page,vid,src,n) VALUES (?,?,?,?,?,1)')->execute($k);
+  } catch (Throwable $e) { error_log('WedTrust stats: ' . $e->getMessage()); }
+}
+function sums(string $sql, array $args): array { $st = db()->prepare($sql); $st->execute($args); return $st->fetchAll(); }
+const TRACK_EVENTS = ['view', 'wa', 'web', 'share'];
+const TRACK_PAGES = ['home','planner','vendors','vendor','review','join','protect','book','track','ext','dashboard','legal','account','admin','locations'];
 function dropPhotoFile(string $file): void { $p = upDir() . '/' . $file; if (preg_match('~^v\d+/[a-f0-9]{20}\.jpg$~', $file) && is_file($p)) @unlink($p); }
 
 $a = $_GET['a'] ?? '';
@@ -208,7 +223,8 @@ switch ($a) {
 case 'me':
   $u = me(); $v = null;
   if ($u && $u['role'] === 'vendor') { $st = db()->prepare('SELECT * FROM wt_vendors WHERE user_id=?'); $st->execute([$u['id']]); $v = $st->fetch() ?: null; if ($v) $v = brandUrls($v); }
-  out(['user' => $u ? ['name' => $u['name'], 'email' => $u['email'], 'role' => $u['role']] : null, 'vendor' => $v, 'photos' => $v ? photosOf([$v['id']]) : [], 'max_photos' => MAX_PHOTOS, 'ext' => $v ? extOf([$v['id']], false) : [], 'max_ext' => MAX_EXT, 'ads' => $v ? adsOf((int)$v['id']) : [], 'max_ads' => MAX_ADS]);
+  out(['user' => $u ? ['name' => $u['name'], 'email' => $u['email'], 'role' => $u['role']] : null, 'vendor' => $v, 'photos' => $v ? photosOf([$v['id']]) : [], 'max_photos' => MAX_PHOTOS, 'ext' => $v ? extOf([$v['id']], false) : [], 'max_ext' => MAX_EXT, 'ads' => $v ? adsOf((int)$v['id']) : [], 'max_ads' => MAX_ADS,
+    'vstats' => $v ? sums('SELECT ev, SUM(n) c FROM wt_events WHERE vid=? AND day>=? GROUP BY ev', [(int)$v['id'], statDay(29)]) : []]);
 
 case 'vendors':
   $p = db();
@@ -241,6 +257,7 @@ case 'register':
   }
   $p->commit();
   sendVerify($email, $name, $tok);
+  if (!$isAdmin) bump($vf ? 'signup_vendor' : 'signup_couple');
   if ($vf && !empty($CFG['admin_email'])) mailto($CFG['admin_email'], 'New vendor waiting for approval: ' . $vf['name'], "{$vf['name']} ({$vf['category']}, {$vf['district']}) registered with $email.\n\nApprove it in the admin page: " . site() . "/#admin");
   out(['ok' => true, 'message' => 'Account created. We sent a confirmation link to ' . $email . '. Open it, then log in.']);
 
@@ -318,6 +335,7 @@ case 'review_add':
   if ($st->fetch()) fail('You have already reviewed this vendor.');
   db()->prepare('INSERT INTO wt_reviews (vendor_id,user_id,rating,s1,s2,s3,s4,body,created) VALUES (?,?,?,?,?,?,?,?,?)')
     ->execute([$vid, $u['id'], array_sum($sc) / 4, $sc[0], $sc[1], $sc[2], $sc[3], $text, time()]);
+  bump('review', '', $vid);
   out(['ok' => true, 'message' => 'Thank you. Your review is published.']);
 
 case 'review_reply':
@@ -335,7 +353,16 @@ case 'admin':
   $rs = $p->query('SELECT r.id,r.rating,r.body,r.created,u.name,u.email,v.name AS vendor FROM wt_reviews r JOIN wt_users u ON u.id=r.user_id JOIN wt_vendors v ON v.id=r.vendor_id ORDER BY r.created DESC LIMIT 200')->fetchAll();
   $n = $p->query('SELECT role, COUNT(*) c FROM wt_users GROUP BY role')->fetchAll();
   $ls = $p->query('SELECT * FROM wt_locsug ORDER BY (status=\'new\') DESC, created DESC LIMIT 200')->fetchAll();
-  out(['locsug' => $ls, 'vendors' => $vs, 'reviews' => $rs, 'users' => $n, 'photos' => photosOf(array_column($vs, 'id')), 'ext' => extOf(array_column($vs, 'id'), false), 'ads' => adsOf(null)]);
+  $since = [statDay(29)];
+  $stats = [
+    'since' => $since[0],
+    'totals' => sums('SELECT ev, SUM(n) c FROM wt_events WHERE day>=? GROUP BY ev', $since),
+    'days' => sums("SELECT day, SUM(n) c FROM wt_events WHERE day>=? AND ev='visit' GROUP BY day ORDER BY day", $since),
+    'sources' => sums("SELECT src, SUM(n) c FROM wt_events WHERE day>=? AND ev='visit' GROUP BY src ORDER BY c DESC LIMIT 12", $since),
+    'pages' => sums("SELECT page, SUM(n) c FROM wt_events WHERE day>=? AND ev='view' GROUP BY page ORDER BY c DESC", $since),
+    'vendors' => sums('SELECT vid, ev, SUM(n) c FROM wt_events WHERE day>=? AND vid>0 GROUP BY vid, ev', $since),
+  ];
+  out(['stats' => $stats, 'locsug' => $ls, 'vendors' => $vs, 'reviews' => $rs, 'users' => $n, 'photos' => photosOf(array_column($vs, 'id')), 'ext' => extOf(array_column($vs, 'id'), false), 'ads' => adsOf(null)]);
 
 case 'admin_vendor':
   if (!$isPost) fail('Bad request.', 405);
@@ -510,6 +537,20 @@ case 'admin_locsug':
   if ($st === 'delete') db()->prepare('DELETE FROM wt_locsug WHERE id=?')->execute([$lid]);
   elseif ($st === 'done') db()->prepare("UPDATE wt_locsug SET status='done' WHERE id=?")->execute([$lid]);
   else fail('Bad status.');
+  out(['ok' => true]);
+
+case 'track':
+  // Counts a page view or a tap (WhatsApp, website, share). Stores daily totals only, never who did it.
+  if (!$isPost) fail('Bad request.', 405);
+  $ua = (string)($_SERVER['HTTP_USER_AGENT'] ?? '');
+  if ($ua === '' || preg_match('/bot|crawl|spider|slurp|preview|facebookexternalhit|headless|lighthouse/i', $ua)) out(['ok' => true]);
+  limit('track', 400, 3600);
+  $ev = (string)($b['ev'] ?? ''); $page = (string)($b['page'] ?? ''); $vid = max(0, min(1000000000, (int)($b['vid'] ?? 0)));
+  if (!in_array($ev, TRACK_EVENTS, true)) fail('Bad request.');
+  if (!in_array($page, TRACK_PAGES, true)) $page = '';
+  bump($ev, $ev === 'view' ? $page : '', $ev === 'view' && $page !== 'vendor' ? 0 : $vid);
+  $src = strtolower(substr(preg_replace('/[^A-Za-z0-9._-]/', '', (string)($b['src'] ?? '')), 0, 40));
+  if ($ev === 'view' && $src !== '') bump('visit', '', 0, $src);
   out(['ok' => true]);
 
 case 'ad_stat':
