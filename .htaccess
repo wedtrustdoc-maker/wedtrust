@@ -1,5 +1,15 @@
-# Always use https://wedtrust.lk (no www, never plain http)
 RewriteEngine On
 RewriteCond %{HTTPS} !=on [OR]
 RewriteCond %{HTTP_HOST} ^www\. [NC]
 RewriteRule ^ https://wedtrust.lk%{REQUEST_URI} [L,R=301]
+
+# Clean page addresses (page.php serves index.html with that page's title and share preview)
+RewriteRule ^vendor/([0-9]+)(-[^/]*)?/?$ page.php?v=$1 [L,QSA]
+RewriteRule ^(vendors|planner|locations|join|legal)/?$ page.php?p=$1 [L,QSA]
+RewriteRule ^sitemap\.xml$ page.php?sitemap=1 [L]
+
+# Photos in /img change only with a new deploy, so browsers can keep them for a week
+<IfModule mod_expires.c>
+ExpiresActive On
+ExpiresByType image/webp "access plus 7 days"
+</IfModule>

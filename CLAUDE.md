@@ -10,22 +10,26 @@ No framework and no build step. Three parts:
 
 | Path | What it is |
 | --- | --- |
-| `index.html` | The whole front end: HTML, CSS and vanilla JS in one file, about 2 MB because 13 photos are embedded as base64. Pages are hash routes (`#home`, `#vendors`, `#vendor-<id>`, `#review-<id>`, `#join`, `#dashboard`, `#account`, `#admin`, `#planner`, `#protect`, `#legal`, ...). |
+| `index.html` | The whole front end: HTML, CSS and vanilla JS in one file (about 150 KB). The 13 site photos are WebP files in `img/`, referenced from `var P`. Pages are hash routes (`#home`, `#vendors`, `#vendor-<id>`, `#review-<id>`, `#join`, `#dashboard`, `#account`, `#admin`, `#planner`, `#protect`, `#legal`, ...). |
 | `api/index.php` | The whole back end: one PHP file, JSON API called as `/api/?a=<action>`. Uses PDO; MySQL on the host, SQLite for local tests. Creates and migrates its own tables on first request (`migrate()`), so new columns are added there with a safe `ALTER TABLE` guarded by a `SELECT` check. |
 | `.cpanel.yml` | Deploy script that cPanel runs. It copies files into `/home/wedtrust/public_html/`. |
-| `.htaccess` | Forces `https://wedtrust.lk` (no www, no http). |
+| `.htaccess` | Forces `https://wedtrust.lk` (no www, no http) and maps clean addresses to `page.php`. |
+| `page.php` | Serves `index.html` for `/vendor/<id>-<slug>`, `/vendors`, `/planner`, `/locations`, `/join`, `/legal` with that page's title, description, canonical and share preview, and builds `/sitemap.xml`. The front end routes from the path when there is no hash. |
+| `robots.txt`, `img/` | Crawler rules (points to the sitemap) and the site photos. |
 | `og-image.png`, `favicon.*`, `apple-touch-icon.png` | Share preview and site icons. |
 | `config.sample.php` | Template for the server settings file. |
 
 Data tables (all prefixed `wt_`): `wt_users` (role customer, vendor or admin), `wt_vendors`
 (status pending, approved or rejected; `logo`, `cover`, `fbok`), `wt_reviews` (one per couple
 per vendor, four 1–5 scores), `wt_photos` (vendor album, max 12), `wt_ext` (Facebook reviews,
-max 10 per vendor, need admin approval), `wt_hits` (rate limiting).
+max 10 per vendor, need admin approval), `wt_hits` (rate limiting), `wt_events` (site stats: daily totals per event, page, vendor and source; no personal data).
 
 Uploaded photos go to `public_html/uploads/v<vendorId>/` on the server. That folder is not in
 git and must never be deleted by a deploy.
 
 ### Front-end notes
+- Site stats: `tk(ev,{vid})` in index.html posts to `/api/?a=track` (events `view`, `wa`, `web`, `share`; links carry `data-tk`). The first view in a browser session also records where the visit came from. Sign-ups and reviews are counted on the server. The admin page shows the last 30 days; vendors see their own numbers on the dashboard. `CF_BEACON_TOKEN` turns on Cloudflare Web Analytics.
+- WedTrust Protect is off (`PROTECT_ON=false`): its pages show a "not open yet" panel. Do not turn it on until bookings and payments really exist.
 - In JS, `V` is the approved vendor list (array records: `[name, category, district, price, 0, 0, verified, styles, about, whatsapp, photos[], id, fb, logo, cover]`), `VID[i]` the vendor id, `IX[id]` the index, `L[i]` WedTrust reviews, `EXT[i]` Facebook reviews, `ME` the logged-in user, `MV` the logged-in vendor. `load()` fetches `vendors` and `me` from the API, then pages render.
 - Every value from the API is untrusted text: always pass it through `esc()` before putting it in HTML.
 - The site supports light and dark mode (CSS variables in `:root`) and must work at 360 px wide. Check both after any UI change.
