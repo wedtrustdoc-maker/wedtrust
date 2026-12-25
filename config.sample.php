@@ -13,4 +13,6 @@ return [
   'mail_from'     => 'noreply@wedtrust.lk',
   'admin_email'   => 'YOUR_ADMIN_EMAIL_HERE', // register with this email to get the admin page (#admin)
   'secure_cookie' => true,
+  // Bank account shown to couples who want more than 50 invitation links. Leave '' to keep paid lists closed.
+  'bank_details'  => '',
 ];

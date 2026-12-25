@@ -5,11 +5,14 @@ RewriteRule ^ https://wedtrust.lk%{REQUEST_URI} [L,R=301]
 
 # Clean page addresses (page.php serves index.html with that page's title and share preview)
 RewriteRule ^vendor/([0-9]+)(-[^/]*)?/?$ page.php?v=$1 [L,QSA]
-RewriteRule ^(vendors|planner|locations|join|legal)/?$ page.php?p=$1 [L,QSA]
+RewriteRule ^(vendors|planner|locations|join|legal|invitations)/?$ page.php?p=$1 [L,QSA]
+RewriteRule ^i/([a-z0-9-]+)/?$ i.php?t=$1 [L]
 RewriteRule ^sitemap\.xml$ page.php?sitemap=1 [L]
 
 # Photos in /img change only with a new deploy, so browsers can keep them for a week
 <IfModule mod_expires.c>
 ExpiresActive On
 ExpiresByType image/webp "access plus 7 days"
+ExpiresByType image/svg+xml "access plus 7 days"
+ExpiresByType image/jpeg "access plus 7 days"
 </IfModule>
