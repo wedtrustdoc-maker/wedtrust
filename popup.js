@@ -2,7 +2,7 @@
  * One random popup per browser session, shown after a short delay.
  * - A popup the visitor closed is not shown again for 7 days.
  * - Phones get a bottom sheet instead of a full-screen box.
- * - Not shown on login, account, dashboard, admin or join pages, or on the page it links to.
+ * - Not shown on login, account, dashboard, admin, join, invite or guest list pages, or on the page it links to.
  * - Shows and clicks are counted (no personal data) and listed on the admin page.
  * To add, change or remove a popup, edit the POPS list below.
  */
@@ -59,7 +59,7 @@
   function sess(k, v) { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch (e) {} }
 
   function page() { return (location.hash.slice(1) || location.pathname.replace(/^\/|\/$/g, '') || 'home').split('-')[0]; }
-  var SKIP = { account: 1, dashboard: 1, admin: 1, join: 1, reset: 1, verify: 1 };
+  var SKIP = { invite: 1, guests: 1, account: 1, dashboard: 1, admin: 1, join: 1, reset: 1, verify: 1 };
 
   function eligible() {
     var v = isVendor(), pg = page();

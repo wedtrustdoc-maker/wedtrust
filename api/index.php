@@ -66,6 +66,12 @@ function migrate(PDO $p): void {
   $p->exec("CREATE TABLE IF NOT EXISTS wt_ads (id $id, vendor_id $ref NOT NULL, title VARCHAR(60) NOT NULL, body VARCHAR(160) NOT NULL DEFAULT '',
     cta VARCHAR(10) NOT NULL DEFAULT 'profile', image VARCHAR(120) NOT NULL, status VARCHAR(10) NOT NULL DEFAULT 'pending',
     ends INT NOT NULL DEFAULT 0, views INT NOT NULL DEFAULT 0, clicks INT NOT NULL DEFAULT 0, created INT NOT NULL)$tail");
+  $p->exec("CREATE TABLE IF NOT EXISTS wt_inv (id $id, user_id $ref NOT NULL UNIQUE, token VARCHAR(20) NOT NULL UNIQUE, bride VARCHAR(40) NOT NULL, groom VARCHAR(40) NOT NULL,
+    wdate VARCHAR(10) NOT NULL, wtime VARCHAR(5) NOT NULL, cer VARCHAR(12) NOT NULL, rtime VARCHAR(5) NOT NULL DEFAULT '', venue VARCHAR(120) NOT NULL, design VARCHAR(12) NOT NULL,
+    lang VARCHAR(2) NOT NULL, vendors VARCHAR(120) NOT NULL DEFAULT '', plan VARCHAR(8) NOT NULL DEFAULT 'free', spent INT NOT NULL DEFAULT 0, seq INT NOT NULL DEFAULT 0, created INT NOT NULL)$tail");
+  $p->exec("CREATE TABLE IF NOT EXISTS wt_fam (id $id, inv_id $ref NOT NULL, name VARCHAR(80) NOT NULL, phone VARCHAR(15) NOT NULL, token VARCHAR(20) NOT NULL UNIQUE,
+    sent TINYINT NOT NULL DEFAULT 0, opened TINYINT NOT NULL DEFAULT 0, reply VARCHAR(3) NOT NULL DEFAULT '', people INT NOT NULL DEFAULT 0, created INT NOT NULL)$tail");
+  $p->exec("CREATE TABLE IF NOT EXISTS wt_slips (id $id, inv_id $ref NOT NULL, plan VARCHAR(8) NOT NULL, price INT NOT NULL, file VARCHAR(40) NOT NULL, status VARCHAR(10) NOT NULL DEFAULT 'pending', created INT NOT NULL)$tail");
   // Site stats: daily counts only (no names, emails or IP addresses). One row per day + event + page + vendor + source.
   $p->exec("CREATE TABLE IF NOT EXISTS wt_events (day VARCHAR(10) NOT NULL, ev VARCHAR(20) NOT NULL, page VARCHAR(20) NOT NULL DEFAULT '',
     vid INT NOT NULL DEFAULT 0, src VARCHAR(40) NOT NULL DEFAULT '', n INT NOT NULL DEFAULT 0)$tail");
@@ -209,8 +215,51 @@ function bump(string $ev, string $page = '', int $vid = 0, string $src = ''): vo
 function sums(string $sql, array $args): array { $st = db()->prepare($sql); $st->execute($args); return $st->fetchAll(); }
 const TRACK_EVENTS = ['view', 'wa', 'web', 'share', 'pop', 'popc'];
 const POPUP_IDS = ['join', 'review', 'tools', 'season', 'ads', 'fb'];
-const TRACK_PAGES = ['home','planner','vendors','vendor','review','join','protect','book','track','ext','dashboard','legal','account','admin','locations'];
+const TRACK_PAGES = ['home','planner','vendors','vendor','review','join','protect','book','track','ext','dashboard','legal','account','admin','locations','invitations','invite','guests'];
 function dropPhotoFile(string $file): void { $p = upDir() . '/' . $file; if (preg_match('~^v\d+/[a-f0-9]{20}\.jpg$~', $file) && is_file($p)) @unlink($p); }
+
+/* ===== Digital invitations =====
+   One invitation per couple account. Each family gets its own link (/i/<token>, served by i.php).
+   Plans: links allowed and one-time price in rupees. Paid plans show only when 'bank_details' is set in the server settings. */
+const INV_PLANS = ['free' => [50, 0], 'plus' => [150, 990], 'full' => [1000, 1990]];
+const INV_DESIGNS = ['araliya', 'poruwa', 'muhuda'];
+const INV_CER = ['poruwa', 'church', 'nikah', 'hindu', 'ceremony'];
+const INV_KEEP_DAYS = 90; // guest names, numbers and replies are deleted this long after the wedding date (stated in the privacy policy)
+function slipDir(): string { global $CFG; return rtrim($CFG['slip_dir'] ?? (dirname(__DIR__, 2) . '/wedtrust_slips'), '/'); }
+function invOf(int $uid): ?array { $st = db()->prepare('SELECT * FROM wt_inv WHERE user_id=?'); $st->execute([$uid]); return $st->fetch() ?: null; }
+function myInv(array $u): array { $i = invOf((int)$u['id']); if (!$i) fail('Create your invitation first.', 404); return $i; }
+function invUsed(array $i): int { $st = db()->prepare('SELECT COUNT(*) FROM wt_fam WHERE inv_id=?'); $st->execute([$i['id']]); return (int)$st->fetchColumn() + (int)$i['spent']; }
+function invPurge(): void {
+  $p = db(); $d = statDay(INV_KEEP_DAYS);
+  $p->prepare('DELETE FROM wt_fam WHERE inv_id IN (SELECT id FROM wt_inv WHERE wdate<?)')->execute([$d]);
+  $st = $p->prepare("SELECT s.id,s.file FROM wt_slips s JOIN wt_inv i ON i.id=s.inv_id WHERE i.wdate<? AND s.file<>''"); $st->execute([$d]);
+  foreach ($st->fetchAll() as $r) { dropSlip((string)$r['file']); $p->prepare("UPDATE wt_slips SET file='' WHERE id=?")->execute([$r['id']]); }
+}
+function dropSlip(string $f): void { if (preg_match('/^[a-f0-9]{32}\.jpg$/', $f) && is_file(slipDir() . '/' . $f)) @unlink(slipDir() . '/' . $f); }
+function famFields(array $b): array {
+  $n = s($b['name'] ?? '', 80); $ph = preg_replace('/\D/', '', (string)($b['phone'] ?? ''));
+  if (mb_strlen($n) < 2) fail('Please enter the family name.');
+  if (preg_match('/^0(7\d{8})$/', $ph, $m)) $ph = '94' . $m[1];
+  if (strpos($ph, '00') === 0) $ph = substr($ph, 2);
+  if (!preg_match('/^[1-9]\d{7,14}$/', $ph) || (strpos($ph, '94') === 0 && !preg_match('/^947\d{8}$/', $ph))) fail('Please check the WhatsApp number. Use 07X XXX XXXX, or the country code for a number abroad.');
+  return [$n, $ph];
+}
+function myFam(array $i, $id): array { $st = db()->prepare('SELECT * FROM wt_fam WHERE id=? AND inv_id=?'); $st->execute([(int)$id, $i['id']]); $f = $st->fetch(); if (!$f) fail('Family not found.', 404); return $f; }
+function invState(array $u): array {
+  global $CFG; $i = invOf((int)$u['id']); $bank = trim((string)($CFG['bank_details'] ?? ''));
+  $plans = []; foreach (INV_PLANS as $k => $v) $plans[$k] = ['max' => $v[0], 'price' => $v[1]];
+  $r = ['inv' => null, 'fams' => [], 'used' => 0, 'plans' => $plans, 'bank' => $bank, 'slip' => null];
+  if (!$i) return $r;
+  $st = db()->prepare('SELECT id,name,phone,token,sent,opened,reply,people FROM wt_fam WHERE inv_id=? ORDER BY id DESC'); $st->execute([$i['id']]);
+  $r['fams'] = $st->fetchAll(); $r['used'] = invUsed($i);
+  $st = db()->prepare('SELECT plan,status FROM wt_slips WHERE inv_id=? ORDER BY id DESC LIMIT 1'); $st->execute([$i['id']]); $r['slip'] = $st->fetch() ?: null;
+  unset($i['user_id'], $i['created'], $i['spent']); $r['inv'] = $i; return $r;
+}
+function famByToken(): array {
+  global $b; $t = (string)($b['t'] ?? ''); if (!preg_match('/^[a-f0-9]{20}$/', $t)) fail('This link does not work. Ask the couple to send it again.', 404);
+  $st = db()->prepare('SELECT * FROM wt_fam WHERE token=?'); $st->execute([$t]); $f = $st->fetch();
+  if (!$f) fail('This link does not work. Ask the couple to send it again.', 404); return $f;
+}
 
 $a = $_GET['a'] ?? '';
 $isPost = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
@@ -226,6 +275,118 @@ case 'me':
   if ($u && $u['role'] === 'vendor') { $st = db()->prepare('SELECT * FROM wt_vendors WHERE user_id=?'); $st->execute([$u['id']]); $v = $st->fetch() ?: null; if ($v) $v = brandUrls($v); }
   out(['user' => $u ? ['name' => $u['name'], 'email' => $u['email'], 'role' => $u['role']] : null, 'vendor' => $v, 'photos' => $v ? photosOf([$v['id']]) : [], 'max_photos' => MAX_PHOTOS, 'ext' => $v ? extOf([$v['id']], false) : [], 'max_ext' => MAX_EXT, 'ads' => $v ? adsOf((int)$v['id']) : [], 'max_ads' => MAX_ADS,
     'vstats' => $v ? sums('SELECT ev, SUM(n) c FROM wt_events WHERE vid=? AND day>=? GROUP BY ev', [(int)$v['id'], statDay(29)]) : []]);
+
+case 'inv_get': $u = need('customer', 'admin'); invPurge(); out(invState($u));
+
+case 'inv_save':
+  if (!$isPost) fail('Bad request.', 405);
+  $u = need('customer', 'admin'); limit('inv_save', 60, 3600);
+  $f = ['bride' => s($b['bride'] ?? '', 40), 'groom' => s($b['groom'] ?? '', 40), 'wdate' => (string)($b['wdate'] ?? ''), 'wtime' => (string)($b['wtime'] ?? ''),
+    'cer' => (string)($b['cer'] ?? ''), 'rtime' => (string)($b['rtime'] ?? ''), 'venue' => s($b['venue'] ?? '', 120), 'design' => (string)($b['design'] ?? ''), 'lang' => (string)($b['lang'] ?? '')];
+  if ($f['bride'] === '' || $f['groom'] === '') fail('Please enter both names.');
+  if (!preg_match('/^(\d{4})-(\d\d)-(\d\d)$/', $f['wdate'], $m) || !checkdate((int)$m[2], (int)$m[3], (int)$m[1]) || $m[1] < 2020 || $m[1] > 2045) fail('Please choose the wedding date.');
+  if (!preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $f['wtime'])) fail('Please choose the ceremony time.');
+  if ($f['rtime'] !== '' && !preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $f['rtime'])) fail('Please check the reception time.');
+  if (mb_strlen($f['venue']) < 3) fail('Please enter the venue and town.');
+  if (!in_array($f['cer'], INV_CER, true) || !in_array($f['design'], INV_DESIGNS, true) || !in_array($f['lang'], ['si', 'ta', 'en'], true)) fail('Please choose a ceremony, a design and a language.');
+  $ids = array_slice(array_values(array_unique(array_filter(array_map('intval', (array)($b['vendors'] ?? []))))), 0, 10); $f['vendors'] = implode(',', $ids);
+  $p = db();
+  if ($i = invOf((int)$u['id'])) { $p->prepare('UPDATE wt_inv SET ' . implode(',', array_map(function ($k) { return "$k=?"; }, array_keys($f))) . ' WHERE id=?')->execute(array_merge(array_values($f), [$i['id']])); }
+  else {
+    $p->prepare('INSERT INTO wt_inv (user_id,token,plan,spent,created,' . implode(',', array_keys($f)) . ") VALUES (?,?,'free',0,?" . str_repeat(',?', count($f)) . ')')
+      ->execute(array_merge([$u['id'], bin2hex(random_bytes(10)), time()], array_values($f)));
+    if ($u['role'] !== 'admin') bump('inv_new');
+  }
+  out(invState($u));
+
+case 'inv_delete':
+  if (!$isPost) fail('Bad request.', 405);
+  $u = need('customer', 'admin'); $i = myInv($u); $p = db();
+  // The record of links used and the plan stays, so deleting does not reset the free limit. Everything about the wedding and guests goes.
+  $p->beginTransaction();
+  $p->prepare('UPDATE wt_inv SET spent=spent+(SELECT COUNT(*) FROM wt_fam WHERE inv_id=? AND (sent=1 OR opened=1 OR reply<>\'\')) WHERE id=?')->execute([$i['id'], $i['id']]);
+  $p->prepare('DELETE FROM wt_fam WHERE inv_id=?')->execute([$i['id']]);
+  $p->prepare("UPDATE wt_inv SET bride='',groom='',venue='',vendors='',token=? WHERE id=?")->execute([bin2hex(random_bytes(10)), $i['id']]);
+  $p->commit(); out(invState($u));
+
+case 'fam_add':
+  if (!$isPost) fail('Bad request.', 405);
+  $u = need('customer', 'admin'); limit('fam', 600, 3600); [$n, $ph] = famFields($b); $i = myInv($u); $p = db();
+  if ($i['bride'] === '') fail('Create your invitation first.');
+  $p->beginTransaction();
+  $p->prepare('UPDATE wt_inv SET seq=seq+1 WHERE id=?')->execute([$i['id']]); // locks the row, so two quick taps cannot pass the limit
+  $i = invOf((int)$u['id']); $max = INV_PLANS[$i['plan']][0] ?? 50;
+  if (invUsed($i) >= $max) { $p->rollBack(); fail("You have used all $max links."); }
+  $st = $p->prepare('SELECT id FROM wt_fam WHERE inv_id=? AND phone=? AND name=?'); $st->execute([$i['id'], $ph, $n]);
+  if ($st->fetch()) { $p->rollBack(); fail('This family is already on your list.'); }
+  $p->prepare("INSERT INTO wt_fam (inv_id,name,phone,token,sent,opened,reply,people,created) VALUES (?,?,?,?,0,0,'',0,?)")->execute([$i['id'], $n, $ph, bin2hex(random_bytes(10)), time()]);
+  $p->commit(); out(invState($u));
+
+case 'fam_save':
+  if (!$isPost) fail('Bad request.', 405);
+  $u = need('customer', 'admin'); $f = myFam(myInv($u), $b['id'] ?? 0); [$n, $ph] = famFields($b);
+  db()->prepare('UPDATE wt_fam SET name=?,phone=? WHERE id=?')->execute([$n, $ph, $f['id']]); out(invState($u));
+
+case 'fam_sent':
+  if (!$isPost) fail('Bad request.', 405);
+  $u = need('customer', 'admin'); $f = myFam(myInv($u), $b['id'] ?? 0);
+  db()->prepare('UPDATE wt_fam SET sent=1 WHERE id=?')->execute([$f['id']]); out(['ok' => true]);
+
+case 'fam_delete':
+  if (!$isPost) fail('Bad request.', 405);
+  $u = need('customer', 'admin'); $i = myInv($u); $f = myFam($i, $b['id'] ?? 0); $p = db(); $p->beginTransaction();
+  if ((int)$f['sent'] || (int)$f['opened'] || $f['reply'] !== '') $p->prepare('UPDATE wt_inv SET spent=spent+1 WHERE id=?')->execute([$i['id']]);
+  $p->prepare('DELETE FROM wt_fam WHERE id=?')->execute([$f['id']]); $p->commit(); out(invState($u));
+
+case 'inv_open': // sent by the guest page's script, so link previews made by WhatsApp do not count as opened
+  if (!$isPost) fail('Bad request.', 405);
+  $f = famByToken(); db()->prepare('UPDATE wt_fam SET opened=1 WHERE id=?')->execute([$f['id']]); out(['ok' => true]);
+
+case 'inv_rsvp':
+  if (!$isPost) fail('Bad request.', 405);
+  limit('rsvp', 200); $f = famByToken(); $rp = (string)($b['reply'] ?? ''); $n = max(1, min(20, (int)($b['people'] ?? 1)));
+  if ($rp !== 'yes' && $rp !== 'no') fail('Please choose an answer.');
+  db()->prepare('UPDATE wt_fam SET opened=1,reply=?,people=? WHERE id=?')->execute([$rp, $rp === 'yes' ? $n : 0, $f['id']]); out(['ok' => true]);
+
+case 'inv_slip_add':
+  if (!$isPost) fail('Bad request.', 405);
+  $u = need('customer', 'admin'); $i = myInv($u); $plan = (string)($b['plan'] ?? '');
+  if (trim((string)($CFG['bank_details'] ?? '')) === '') fail('Larger guest lists are not open yet.');
+  if (!isset(INV_PLANS[$plan]) || INV_PLANS[$plan][0] <= INV_PLANS[$i['plan']][0]) fail('Please choose a bigger list.');
+  $st = db()->prepare("SELECT id FROM wt_slips WHERE inv_id=? AND status='pending'"); $st->execute([$i['id']]); if ($st->fetch()) fail('We are already checking your slip.');
+  limit('slip', 6, 3600); $f = $_FILES['slip'] ?? [];
+  if (($f['error'] ?? 1) !== UPLOAD_ERR_OK || $f['size'] > 12 * 1024 * 1024) fail('The slip did not upload. Use a photo smaller than 12 MB.');
+  $info = @getimagesize($f['tmp_name']);
+  if (!$info || !in_array($info[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true) || $info[0] * $info[1] > 50000000) fail('Please upload a JPG, PNG or WEBP photo of the slip.');
+  $im = @imagecreatefromstring((string)file_get_contents($f['tmp_name'])); if (!$im) fail('Could not read that photo. Please try another one.');
+  if (!is_dir(slipDir()) && !mkdir(slipDir(), 0700, true)) fail('Could not save the slip on the server.', 500);
+  if (imagesx($im) > 1600) $im = imagescale($im, 1600);
+  $w = imagesx($im); $h = imagesy($im); $o = imagecreatetruecolor($w, $h); imagefill($o, 0, 0, imagecolorallocate($o, 255, 255, 255)); imagecopy($o, $im, 0, 0, 0, 0, $w, $h);
+  $name = bin2hex(random_bytes(16)) . '.jpg'; if (!imagejpeg($o, slipDir() . '/' . $name, 82)) fail('Could not save the slip on the server.', 500);
+  db()->prepare("INSERT INTO wt_slips (inv_id,plan,price,file,status,created) VALUES (?,?,?,?,'pending',?)")->execute([$i['id'], $plan, INV_PLANS[$plan][1], $name, time()]);
+  if (!empty($CFG['admin_email'])) mailto($CFG['admin_email'], 'New payment slip to check', "{$u['name']} ({$u['email']}) sent a slip for the $plan guest list, Rs. " . INV_PLANS[$plan][1] . ".\n\nCheck it in the admin page: " . site() . '/#admin');
+  out(invState($u));
+
+case 'admin_inv':
+  need('admin'); $p = db();
+  out(['n' => (int)$p->query("SELECT COUNT(*) FROM wt_inv WHERE bride<>''")->fetchColumn(), 'links' => (int)$p->query('SELECT COUNT(*) FROM wt_fam')->fetchColumn(),
+    'slips' => $p->query("SELECT s.id,s.plan,s.price,s.status,s.created,s.file<>'' AS pic,u.name,u.email FROM wt_slips s JOIN wt_inv i ON i.id=s.inv_id JOIN wt_users u ON u.id=i.user_id ORDER BY (s.status='pending') DESC, s.id DESC LIMIT 100")->fetchAll()]);
+
+case 'admin_slip_pic':
+  need('admin'); $st = db()->prepare('SELECT file FROM wt_slips WHERE id=?'); $st->execute([(int)($_GET['id'] ?? 0)]); $f = (string)$st->fetchColumn();
+  if (!preg_match('/^[a-f0-9]{32}\.jpg$/', $f) || !is_file(slipDir() . '/' . $f)) fail('Slip not found.', 404);
+  header('Content-Type: image/jpeg'); readfile(slipDir() . '/' . $f); exit;
+
+case 'admin_slip':
+  if (!$isPost) fail('Bad request.', 405);
+  need('admin'); $ns = (string)($b['status'] ?? ''); if ($ns !== 'approved' && $ns !== 'rejected') fail('Bad request.');
+  $p = db(); $st = $p->prepare("SELECT s.*,u.email,u.name FROM wt_slips s JOIN wt_inv i ON i.id=s.inv_id JOIN wt_users u ON u.id=i.user_id WHERE s.id=? AND s.status='pending'"); $st->execute([(int)($b['id'] ?? 0)]); $r = $st->fetch();
+  if (!$r) fail('This slip was already checked.');
+  $p->beginTransaction(); $p->prepare('UPDATE wt_slips SET status=? WHERE id=?')->execute([$ns, $r['id']]);
+  if ($ns === 'approved') $p->prepare('UPDATE wt_inv SET plan=? WHERE id=?')->execute([$r['plan'], $r['inv_id']]);
+  $p->commit();
+  mailto($r['email'], $ns === 'approved' ? 'Your bigger guest list is ready' : 'We could not confirm your payment slip', "Hi {$r['name']},\n\n" . ($ns === 'approved' ? 'We confirmed your payment. You can add more families now: ' : 'We could not match your slip to a payment. Please check it and upload it again, or reply to wedtrustdoc@gmail.com: ') . site() . "/#guests\n\nWedTrust.lk");
+  out(['ok' => true]);
 
 case 'vendors':
   $p = db();

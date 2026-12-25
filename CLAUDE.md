@@ -15,6 +15,8 @@ No framework and no build step. Three parts:
 | `.cpanel.yml` | Deploy script that cPanel runs. It copies files into `/home/wedtrust/public_html/`. |
 | `.htaccess` | Forces `https://wedtrust.lk` (no www, no http) and maps clean addresses to `page.php`. |
 | `page.php` | Serves `index.html` for `/vendor/<id>-<slug>`, `/vendors`, `/planner`, `/locations`, `/join`, `/legal` with that page's title, description, canonical and share preview, and builds `/sitemap.xml`. The front end routes from the path when there is no hash. |
+| `invite.js`, `invite.css` | Digital invitations for couples: `#invitations` (about), `#invite` (edit), `#guests` (guest list) and the slip list on `#admin`. Uses the helpers in `index.html`. After a change, raise `?v=` in `index.html` and `i.php`. |
+| `i.php` | The page a guest opens: `/i/<family token>`, `/i/p-<invitation token>` (couple's preview) and `/i/sample`. Sinhala, Tamil and English text is here. Never indexed. |
 | `robots.txt`, `img/` | Crawler rules (points to the sitemap) and the site photos. |
 | `og-image.png`, `favicon.*`, `apple-touch-icon.png` | Share preview and site icons. |
 | `config.sample.php` | Template for the server settings file. |
@@ -22,7 +24,7 @@ No framework and no build step. Three parts:
 Data tables (all prefixed `wt_`): `wt_users` (role customer, vendor or admin), `wt_vendors`
 (status pending, approved or rejected; `logo`, `cover`, `fbok`), `wt_reviews` (one per couple
 per vendor, four 1–5 scores), `wt_photos` (vendor album, max 12), `wt_ext` (Facebook reviews,
-max 10 per vendor, need admin approval), `wt_hits` (rate limiting), `wt_events` (site stats: daily totals per event, page, vendor and source; no personal data).
+max 10 per vendor, need admin approval), `wt_hits` (rate limiting), `wt_inv` (one invitation per couple; `plan` free, plus or full; `spent` counts deleted links that were already used), `wt_fam` (invited families, one link and reply each), `wt_slips` (payment slips), `wt_events` (site stats: daily totals per event, page, vendor and source; no personal data).
 
 Uploaded photos go to `public_html/uploads/v<vendorId>/` on the server. That folder is not in
 git and must never be deleted by a deploy.
@@ -49,6 +51,14 @@ The real settings file is `/home/wedtrust/wedtrust_config.php` on the server, ou
 `public_html` and outside git. It holds the MySQL name, user and password, `site_url`,
 `mail_from` (`noreply@wedtrust.lk`) and `admin_email`. Never put real passwords, tokens or that
 file in the repo, and never ask Jay to paste a password into chat.
+
+## Digital invitations
+
+- Limits and prices are in `INV_PLANS` in `api/index.php` (50 free, 150 for Rs. 990, 1000 for Rs. 1,990). The server checks the limit.
+- Paid lists stay closed until `bank_details` is set in the server settings file. Couples then upload a bank slip, and Jay approves it on the admin page.
+- Slip photos are private: `/home/wedtrust/wedtrust_slips/`, outside `public_html`. Never move them into `uploads/`.
+- Guest names, numbers, replies and slip photos are deleted 90 days after the wedding date (`invPurge()`). The privacy policy says so; change both together.
+- `/i/...` and `/invitations` need the `.htaccess` rules, so `php -S` alone does not serve them. Open `/i.php?t=sample` instead.
 
 ## Testing locally
 

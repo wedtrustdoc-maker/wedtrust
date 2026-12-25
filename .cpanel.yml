@@ -7,6 +7,6 @@ deployment:
     - /bin/cp .htaccess $DEPLOYPATH
     - /bin/cp og-image.png $DEPLOYPATH
     - /bin/cp favicon.ico favicon.svg apple-touch-icon.png $DEPLOYPATH
-    - /bin/cp page.php robots.txt snow.js popup.js $DEPLOYPATH
+    - /bin/cp page.php robots.txt snow.js popup.js i.php invite.js invite.css $DEPLOYPATH
     - /bin/mkdir -p ${DEPLOYPATH}img
-    - /bin/cp img/*.webp ${DEPLOYPATH}img/
+    - /bin/cp img/*.webp img/*.svg img/*.jpg ${DEPLOYPATH}img/
