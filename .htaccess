@@ -15,4 +15,8 @@ ExpiresActive On
 ExpiresByType image/webp "access plus 7 days"
 ExpiresByType image/svg+xml "access plus 7 days"
 ExpiresByType image/jpeg "access plus 7 days"
+# Pages, scripts and styles change with every deploy. Browsers must ask the server first, so visitors never see an old version.
+<FilesMatch "\.(html|js|css)$">
+ExpiresDefault "access plus 0 seconds"
+</FilesMatch>
 </IfModule>
