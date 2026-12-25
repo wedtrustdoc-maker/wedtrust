@@ -902,6 +902,7 @@ var days=(s.days||[]).slice(-14).map(function(r){return [new Date(r.day+"T00:00:
 if(days.length)h+='<div class="panel" style="margin-top:10px"><b>Visits per day</b>'+bars(days)+'</div>';
 var src=(s.sources||[]).map(function(r){return [r.src,+r.c]});if(src.length)h+='<div class="panel" style="margin-top:10px"><b>Where visits come from</b>'+bars(src)+'</div>';
 var pl={vendor:"Vendor profiles",home:"Home"},pg=(s.pages||[]).map(function(r){return [pl[r.page]||TT[r.page]||r.page||"Other",+r.c]});if(pg.length)h+='<div class="panel" style="margin-top:10px"><b>Most viewed pages</b>'+bars(pg)+'</div>';
+var PN={join:"Join WedTrust (vendors)",review:"Write a review",tools:"Free tools",season:"Season's greetings",ads:"Free ads (vendors)",fb:"Follow on Facebook"},po={};(s.popups||[]).forEach(function(r){var o=po[r.page]=po[r.page]||{pop:0,popc:0};o[r.ev]=+r.c});var pk=Object.keys(po);if(pk.length)h+='<div class="panel" style="margin-top:10px"><b>Popups</b>'+pk.map(function(k){var o=po[k];return '<div class="rs-row"><span>'+esc(PN[k]||k)+'</span><span>'+o.pop+' shown</span><b>'+o.popc+' clicks</b></div>'}).join("")+'</div>';
 var VN={};(vs||[]).forEach(function(v){VN[v.id]=v.name});var vt={};(s.vendors||[]).forEach(function(r){var o=vt[r.vid]=vt[r.vid]||{};o[r.ev]=(o[r.ev]||0)+ +r.c});
 var ids=Object.keys(vt).sort(function(a,b){return ((vt[b].wa||0)-(vt[a].wa||0))||((vt[b].view||0)-(vt[a].view||0))});
 if(ids.length)h+='<div class="panel" style="margin-top:10px"><b>Vendors</b><div class="stt"><table><thead><tr><th>Vendor</th><th>Profile views</th><th>WhatsApp taps</th><th>Website taps</th><th>Shares</th><th>Reviews</th></tr></thead><tbody>'+ids.map(function(k){var o=vt[k];return '<tr><td>'+esc(VN[k]||("Vendor "+k))+'</td><td>'+(o.view||0)+'</td><td>'+(o.wa||0)+'</td><td>'+(o.web||0)+'</td><td>'+(o.share||0)+'</td><td>'+(o.review||0)+'</td></tr>'}).join("")+'</tbody></table></div></div>';
@@ -945,5 +946,6 @@ if(CF_BEACON_TOKEN){var cfb=document.createElement("script");cfb.defer=true;cfb.
 draw();load().then(function(){draw();route()});
 </script>
 <script src="/snow.js" defer></script>
+<script src="/popup.js" defer></script>
 </body>
 </html>

@@ -207,7 +207,8 @@ function bump(string $ev, string $page = '', int $vid = 0, string $src = ''): vo
   } catch (Throwable $e) { error_log('WedTrust stats: ' . $e->getMessage()); }
 }
 function sums(string $sql, array $args): array { $st = db()->prepare($sql); $st->execute($args); return $st->fetchAll(); }
-const TRACK_EVENTS = ['view', 'wa', 'web', 'share'];
+const TRACK_EVENTS = ['view', 'wa', 'web', 'share', 'pop', 'popc'];
+const POPUP_IDS = ['join', 'review', 'tools', 'season', 'ads', 'fb'];
 const TRACK_PAGES = ['home','planner','vendors','vendor','review','join','protect','book','track','ext','dashboard','legal','account','admin','locations'];
 function dropPhotoFile(string $file): void { $p = upDir() . '/' . $file; if (preg_match('~^v\d+/[a-f0-9]{20}\.jpg$~', $file) && is_file($p)) @unlink($p); }
 
@@ -360,6 +361,7 @@ case 'admin':
     'days' => sums("SELECT day, SUM(n) c FROM wt_events WHERE day>=? AND ev='visit' GROUP BY day ORDER BY day", $since),
     'sources' => sums("SELECT src, SUM(n) c FROM wt_events WHERE day>=? AND ev='visit' GROUP BY src ORDER BY c DESC LIMIT 12", $since),
     'pages' => sums("SELECT page, SUM(n) c FROM wt_events WHERE day>=? AND ev='view' GROUP BY page ORDER BY c DESC", $since),
+    'popups' => sums("SELECT page, ev, SUM(n) c FROM wt_events WHERE day>=? AND ev IN ('pop','popc') GROUP BY page, ev", $since),
     'vendors' => sums('SELECT vid, ev, SUM(n) c FROM wt_events WHERE day>=? AND vid>0 GROUP BY vid, ev', $since),
   ];
   out(['stats' => $stats, 'locsug' => $ls, 'vendors' => $vs, 'reviews' => $rs, 'users' => $n, 'photos' => photosOf(array_column($vs, 'id')), 'ext' => extOf(array_column($vs, 'id'), false), 'ads' => adsOf(null)]);
@@ -547,6 +549,7 @@ case 'track':
   limit('track', 400, 3600);
   $ev = (string)($b['ev'] ?? ''); $page = (string)($b['page'] ?? ''); $vid = max(0, min(1000000000, (int)($b['vid'] ?? 0)));
   if (!in_array($ev, TRACK_EVENTS, true)) fail('Bad request.');
+  if ($ev === 'pop' || $ev === 'popc') { if (in_array($page, POPUP_IDS, true)) bump($ev, $page); out(['ok' => true]); }
   if (!in_array($page, TRACK_PAGES, true)) $page = '';
   bump($ev, $ev === 'view' ? $page : '', $ev === 'view' && $page !== 'vendor' ? 0 : $vid);
   $src = strtolower(substr(preg_replace('/[^A-Za-z0-9._-]/', '', (string)($b['src'] ?? '')), 0, 40));
