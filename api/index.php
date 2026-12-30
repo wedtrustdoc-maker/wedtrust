@@ -80,6 +80,10 @@ function migrate(PDO $p): void {
       try { $p->prepare('INSERT INTO wt_home (file,created) VALUES (?,?)')->execute([$f . '.jpg', time() + $k]); } catch (Throwable $x) {}
     }
   }
+  // Wedding day coordinator requests from couples. Deleted COORD_KEEP_DAYS after the wedding date (stated in the privacy policy).
+  $p->exec("CREATE TABLE IF NOT EXISTS wt_coord (id $id, name VARCHAR(80) NOT NULL, phone VARCHAR(15) NOT NULL, email VARCHAR(190) NOT NULL DEFAULT '',
+    wdate VARCHAR(10) NOT NULL, district VARCHAR(30) NOT NULL, venue VARCHAR(120) NOT NULL, guests INT NOT NULL DEFAULT 0, cover VARCHAR(12) NOT NULL,
+    notes TEXT NULL, status VARCHAR(10) NOT NULL DEFAULT 'new', created INT NOT NULL)$tail");
   // Site stats: daily counts only (no names, emails or IP addresses). One row per day + event + page + vendor + source.
   $p->exec("CREATE TABLE IF NOT EXISTS wt_events (day VARCHAR(10) NOT NULL, ev VARCHAR(20) NOT NULL, page VARCHAR(20) NOT NULL DEFAULT '',
     vid INT NOT NULL DEFAULT 0, src VARCHAR(40) NOT NULL DEFAULT '', n INT NOT NULL DEFAULT 0)$tail");
@@ -223,10 +227,17 @@ function bump(string $ev, string $page = '', int $vid = 0, string $src = ''): vo
 function sums(string $sql, array $args): array { $st = db()->prepare($sql); $st->execute($args); return $st->fetchAll(); }
 const TRACK_EVENTS = ['view', 'wa', 'web', 'share', 'pop', 'popc'];
 const POPUP_IDS = ['join', 'review', 'tools', 'season', 'ads', 'fb'];
-const TRACK_PAGES = ['home','planner','vendors','vendor','review','join','protect','book','track','ext','dashboard','legal','account','admin','locations','invitations','invite','guests'];
+const TRACK_PAGES = ['home','planner','vendors','vendor','review','join','protect','book','track','ext','dashboard','legal','account','admin','locations','invitations','invite','guests','coordination'];
 const MAX_HOME = 12;
 function homeUrls(): array { return array_map(fn($f) => upUrl() . '/' . $f, db()->query('SELECT file FROM wt_home ORDER BY created, file')->fetchAll(PDO::FETCH_COLUMN)); }
 function dropPhotoFile(string $file): void { db()->prepare('DELETE FROM wt_home WHERE file=?')->execute([$file]); $p = upDir() . '/' . $file; if (preg_match('~^v\d+/[a-f0-9]{20}\.jpg$~', $file) && is_file($p)) @unlink($p); }
+
+/* ===== Wedding day coordination =====
+   Couples send a request from #coordination. Nothing is booked or paid on the site: the WedTrust team calls them with a price. */
+const COORD_COVER = ['ceremony' => 'Ceremony only', 'reception' => 'Ceremony and reception', 'full' => 'Full day', 'homecoming' => 'Wedding and homecoming', 'unsure' => 'Not sure yet'];
+const COORD_STATUS = ['new', 'contacted', 'booked', 'closed'];
+const COORD_KEEP_DAYS = 90; // requests are deleted this long after the wedding date (stated in the privacy policy)
+function coordPurge(): void { db()->prepare('DELETE FROM wt_coord WHERE wdate < ?')->execute([statDay(COORD_KEEP_DAYS)]); }
 
 /* ===== Digital invitations =====
    One invitation per couple account. Each family gets its own link (/i/<token>, served by i.php).
@@ -705,6 +716,42 @@ case 'admin_ad':
   $days = max(0, min(366, (int)($b['days'] ?? 0)));
   db()->prepare('UPDATE wt_ads SET status=?, ends=? WHERE id=?')->execute([$st, $st === 'approved' && $days ? time() + $days * 86400 : 0, (int)($b['id'] ?? 0)]);
   out(['ok' => true]);
+
+case 'coord_request':
+  if (!$isPost) fail('Bad request.', 405);
+  $f = [
+    'name' => s($b['name'] ?? '', 80), 'phone' => preg_replace('/\D/', '', (string)($b['phone'] ?? '')), 'email' => strtolower(s($b['email'] ?? '', 190)),
+    'wdate' => (string)($b['wdate'] ?? ''), 'district' => (string)($b['district'] ?? ''), 'venue' => s($b['venue'] ?? '', 120),
+    'guests' => max(0, min(5000, (int)($b['guests'] ?? 0))), 'cover' => (string)($b['cover'] ?? ''), 'notes' => mb_substr(trim((string)($b['notes'] ?? '')), 0, 1500),
+  ];
+  if (mb_strlen($f['name']) < 2) fail('Please enter your name.');
+  if (preg_match('/^0(7\d{8})$/', $f['phone'], $m)) $f['phone'] = '94' . $m[1];
+  if (!preg_match('/^947\d{8}$/', $f['phone'])) fail('Please enter a valid mobile number (07X XXX XXXX).');
+  if ($f['email'] !== '' && !filter_var($f['email'], FILTER_VALIDATE_EMAIL)) fail('Please check your email address, or leave it empty.');
+  if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $f['wdate']) || !checkdate((int)substr($f['wdate'], 5, 2), (int)substr($f['wdate'], 8, 2), (int)substr($f['wdate'], 0, 4))) fail('Please choose your wedding date.');
+  if ($f['wdate'] < statDay() || $f['wdate'] > statDay(-1100)) fail('Please choose a wedding date from today up to three years ahead.');
+  if (!in_array($f['district'], DIS, true)) fail('Please choose a district.');
+  if (mb_strlen($f['venue']) < 2) fail('Please enter the venue, or the town if you have not picked one yet.');
+  if (!isset(COORD_COVER[$f['cover']])) $f['cover'] = 'unsure';
+  limit('coord', 5, 3600);
+  coordPurge();
+  db()->prepare('INSERT INTO wt_coord (name,phone,email,wdate,district,venue,guests,cover,notes,created) VALUES (?,?,?,?,?,?,?,?,?,?)')
+    ->execute([$f['name'], $f['phone'], $f['email'], $f['wdate'], $f['district'], $f['venue'], $f['guests'], $f['cover'], $f['notes'], time()]);
+  bump('coord');
+  if (!empty($CFG['admin_email'])) mailto($CFG['admin_email'], 'Coordinator request: ' . $f['wdate'] . ', ' . $f['district'],
+    "Name: {$f['name']}\nPhone: +{$f['phone']}\nEmail: " . ($f['email'] ?: '-') . "\nWedding date: {$f['wdate']}\nVenue: {$f['venue']}, {$f['district']}\nGuests: " . ($f['guests'] ?: '-') . "\nCoverage: " . COORD_COVER[$f['cover']] . "\n\n{$f['notes']}\n\nSee all requests on the admin page: " . site() . "/#admin");
+  out(['ok' => true]);
+
+case 'admin_coord':
+  need('admin'); coordPurge(); $p = db();
+  if ($isPost) {
+    $st = (string)($b['status'] ?? ''); $cid = (int)($b['id'] ?? 0);
+    if ($st === 'delete') $p->prepare('DELETE FROM wt_coord WHERE id=?')->execute([$cid]);
+    elseif (in_array($st, COORD_STATUS, true)) $p->prepare('UPDATE wt_coord SET status=? WHERE id=?')->execute([$st, $cid]);
+    else fail('Bad status.');
+    out(['ok' => true]);
+  }
+  out(['cover' => COORD_COVER, 'requests' => $p->query("SELECT * FROM wt_coord ORDER BY (status='new') DESC, (status='closed'), wdate, id DESC LIMIT 300")->fetchAll()]);
 
 case 'loc_suggest':
   if (!$isPost) fail('Bad request.', 405);

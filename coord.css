@@ -1,0 +1,38 @@
+/* WedTrust.lk wedding day coordination (#coordination, home card, admin list). Uses the colour variables from index.html. */
+#pg-coordination,#pg-coordination *{min-width:0}
+.co-new{display:inline-block;background:var(--goldbg);color:var(--gold);border:1px solid var(--gold2);font-weight:600;font-size:13px;padding:3px 12px;border-radius:999px;margin-bottom:10px}
+.co-hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(20px,4vw,48px);align-items:center;margin:8px 0 10px}
+.co-hero .sub{text-align:left;margin:12px 0 20px}
+.co-card{background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:22px 22px 18px;box-shadow:0 34px 60px -44px rgba(86,14,27,.45)}
+.co-card>b{display:block;font:600 26px/1.1 "Cormorant Garamond",Georgia,serif;color:var(--green);margin-bottom:12px}
+.co-card small{display:block;color:var(--mute);font-size:13px;margin-top:10px}
+.co-tl{list-style:none;margin:0;padding:0 0 0 18px;border-left:2px solid var(--gold2);display:grid;gap:12px}
+.co-tl li{position:relative;display:grid;gap:1px}
+.co-tl li:before{content:"";position:absolute;left:-27px;top:5px;width:12px;height:12px;border-radius:50%;background:var(--surface);border:2px solid var(--gold2)}
+.co-tl b{font-size:13px;color:var(--gold);font-weight:600;letter-spacing:.02em}.co-tl span{font-size:15px;color:var(--ink)}
+.co-do{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:14px}
+.co-do div{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px}
+.co-do i{display:inline-block;width:30px;height:30px;border-radius:50%;background:var(--goldbg);border:1px solid var(--gold2);color:var(--gold);font:700 16px/28px "Cormorant Garamond",Georgia,serif;text-align:center;font-style:normal;margin-bottom:8px}
+.co-do b{display:block;font-size:17px;font-weight:600;color:var(--ink)}.co-do p{margin:6px 0 0;color:var(--mute);font-size:15px}
+.co-steps{grid-template-columns:repeat(3,minmax(0,1fr))}
+.co-pk{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:14px}
+.co-pk div{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:8px}
+.co-pk b{font:600 24px/1.1 "Cormorant Garamond",Georgia,serif;color:var(--green)}.co-pk p{margin:0;color:var(--mute);font-size:15px;flex:1}
+.co-pk span{font-size:14px;font-weight:600;color:var(--gold)}.co-pk .chip{align-self:flex-start;min-height:42px}
+.co-form{margin-top:clamp(48px,8vw,90px);scroll-margin-top:20px}.co-form .sec{margin:0 0 6px}
+.co-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;margin:14px 0 10px}
+.co-grid label{display:grid;gap:5px;font-size:14px;color:var(--mute);margin:0;align-content:start}.co-grid .in{font-size:16px;min-height:46px;color:var(--ink)}.co-grid select.in{width:100%}
+.co-wide{grid-column:1/-1}
+.co-ok{padding:6px 0}.co-ok b{font-size:18px;color:var(--ok)}.co-ok p{margin:6px 0 0}
+.co-faq{display:grid;gap:10px}
+.co-faq details{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 18px}
+.co-faq summary{cursor:pointer;font-weight:600;color:var(--ink)}.co-faq p{margin:8px 0 0;color:var(--mute)}
+.co-home{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:24px;align-items:center;margin-top:clamp(48px,8vw,96px);padding:clamp(22px,4vw,40px);border-radius:28px;border:1px solid var(--gold2);background:linear-gradient(135deg,var(--blush),var(--goldbg))}
+.co-home h3{font:500 clamp(28px,3.6vw,44px)/1.05 "Cormorant Garamond",Georgia,serif;color:var(--green);margin:0 0 10px}
+.co-home p{color:var(--mute);margin:0 0 18px;font-size:17px;max-width:32em}
+.co-home .co-tl{justify-self:center}
+.co-rq{margin-bottom:10px}.co-rq p{margin:8px 0 0}
+@media(max-width:860px){.co-hero,.co-home{grid-template-columns:1fr}.co-steps{grid-template-columns:1fr}}
+@media(max-width:600px){.co-grid{grid-template-columns:1fr}.co-home .co-tl{justify-self:start}}
+.co-form a,.co-faq a{color:var(--gold)}
+.co-rq a{color:var(--gold)}
