@@ -1,7 +1,7 @@
 <?php
 /*
  * WedTrust.lk clean page addresses.
- * .htaccess sends /vendor/12-name, /vendors, /planner, /locations, /invitations, /join, /legal and /sitemap.xml here.
+ * .htaccess sends /vendor/12-name, /vendors, /planner, /locations, /invitations, /coordination, /join, /legal and /sitemap.xml here.
  * For pages it serves index.html with the right title, description and share preview for that page,
  * so Google and Facebook see each page on its own. The front end then shows the page as usual.
  */
@@ -13,6 +13,7 @@ const PAGES = [
   'planner' => ['Wedding budget planner – WedTrust.lk', 'Enter your wedding budget and see how to split it across venue, photography, videography, decor and more, with vendors that fit each part.'],
   'locations' => ['Wedding photo shoot locations in Sri Lanka – WedTrust.lk', 'A free guide to pre-shoot and wedding photo locations across Sri Lanka, with access notes and what each place is like.'],
   'invitations' => ['Free digital wedding invitations – WedTrust.lk', 'Make a digital wedding invitation in Sinhala, Tamil or English, send each family its own WhatsApp link and see who is coming. Free for 50 families.'],
+  'coordination' => ['Wedding day coordinator in Sri Lanka – WedTrust.lk', 'A WedTrust coordinator keeps your wedding timeline, vendors and families on track on the day. Send a free request and we will call you with a price.'],
   'join' => ['For wedding vendors: free profile – WedTrust.lk', 'List your wedding business on WedTrust.lk for free, with no commission. Show your work and collect reviews from couples.'],
   'legal' => ['Privacy, terms and review rules – WedTrust.lk', 'How WedTrust.lk handles your data, the terms of use and the rules for reviews.'],
 ];

@@ -5,7 +5,7 @@ RewriteRule ^ https://wedtrust.lk%{REQUEST_URI} [L,R=301]
 
 # Clean page addresses (page.php serves index.html with that page's title and share preview)
 RewriteRule ^vendor/([0-9]+)(-[^/]*)?/?$ page.php?v=$1 [L,QSA]
-RewriteRule ^(vendors|planner|locations|join|legal|invitations)/?$ page.php?p=$1 [L,QSA]
+RewriteRule ^(vendors|planner|locations|join|legal|invitations|coordination)/?$ page.php?p=$1 [L,QSA]
 RewriteRule ^i/([a-z0-9-]+)/?$ i.php?t=$1 [L]
 RewriteRule ^sitemap\.xml$ page.php?sitemap=1 [L]
 
