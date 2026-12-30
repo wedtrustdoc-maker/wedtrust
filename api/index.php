@@ -72,6 +72,14 @@ function migrate(PDO $p): void {
   $p->exec("CREATE TABLE IF NOT EXISTS wt_fam (id $id, inv_id $ref NOT NULL, name VARCHAR(80) NOT NULL, phone VARCHAR(15) NOT NULL, token VARCHAR(20) NOT NULL UNIQUE,
     sent TINYINT NOT NULL DEFAULT 0, opened TINYINT NOT NULL DEFAULT 0, reply VARCHAR(3) NOT NULL DEFAULT '', people INT NOT NULL DEFAULT 0, created INT NOT NULL)$tail");
   $p->exec("CREATE TABLE IF NOT EXISTS wt_slips (id $id, inv_id $ref NOT NULL, plan VARCHAR(8) NOT NULL, price INT NOT NULL, file VARCHAR(40) NOT NULL, status VARCHAR(10) NOT NULL DEFAULT 'pending', created INT NOT NULL)$tail");
+  // Home slideshow: files the admin picked (vendor album photos or covers). The first list was picked by hand on 31 Dec 2026.
+  try { $p->query('SELECT file FROM wt_home LIMIT 1'); }
+  catch (Throwable $e) {
+    $p->exec("CREATE TABLE IF NOT EXISTS wt_home (file VARCHAR(120) NOT NULL PRIMARY KEY, created INT NOT NULL)$tail");
+    foreach (['v2/7c1a26adf6a766cfa2e5', 'v2/617d949d371306a23fc8', 'v2/691a37450639f2322853', 'v6/8b944be1dbb09881cb5a', 'v6/29f6fddcf07767b4bfd5', 'v6/5dfa5370fb04773f2c4c', 'v7/5f32e636b379a09b80da'] as $k => $f) {
+      try { $p->prepare('INSERT INTO wt_home (file,created) VALUES (?,?)')->execute([$f . '.jpg', time() + $k]); } catch (Throwable $x) {}
+    }
+  }
   // Site stats: daily counts only (no names, emails or IP addresses). One row per day + event + page + vendor + source.
   $p->exec("CREATE TABLE IF NOT EXISTS wt_events (day VARCHAR(10) NOT NULL, ev VARCHAR(20) NOT NULL, page VARCHAR(20) NOT NULL DEFAULT '',
     vid INT NOT NULL DEFAULT 0, src VARCHAR(40) NOT NULL DEFAULT '', n INT NOT NULL DEFAULT 0)$tail");
@@ -216,7 +224,9 @@ function sums(string $sql, array $args): array { $st = db()->prepare($sql); $st-
 const TRACK_EVENTS = ['view', 'wa', 'web', 'share', 'pop', 'popc'];
 const POPUP_IDS = ['join', 'review', 'tools', 'season', 'ads', 'fb'];
 const TRACK_PAGES = ['home','planner','vendors','vendor','review','join','protect','book','track','ext','dashboard','legal','account','admin','locations','invitations','invite','guests'];
-function dropPhotoFile(string $file): void { $p = upDir() . '/' . $file; if (preg_match('~^v\d+/[a-f0-9]{20}\.jpg$~', $file) && is_file($p)) @unlink($p); }
+const MAX_HOME = 12;
+function homeUrls(): array { return array_map(fn($f) => upUrl() . '/' . $f, db()->query('SELECT file FROM wt_home ORDER BY created, file')->fetchAll(PDO::FETCH_COLUMN)); }
+function dropPhotoFile(string $file): void { db()->prepare('DELETE FROM wt_home WHERE file=?')->execute([$file]); $p = upDir() . '/' . $file; if (preg_match('~^v\d+/[a-f0-9]{20}\.jpg$~', $file) && is_file($p)) @unlink($p); }
 
 /* ===== Digital invitations =====
    One invitation per couple account. Each family gets its own link (/i/<token>, served by i.php).
@@ -393,7 +403,7 @@ case 'vendors':
   $vs = array_map('brandUrls', $p->query("SELECT id,name,category,district,price,whatsapp,styles,about,fb,logo,cover FROM wt_vendors WHERE status='approved' ORDER BY id")->fetchAll());
   $rs = $p->query("SELECT r.id,r.vendor_id,r.rating,r.s1,r.s2,r.s3,r.s4,r.body,r.reply,r.created,u.name FROM wt_reviews r JOIN wt_users u ON u.id=r.user_id JOIN wt_vendors v ON v.id=r.vendor_id WHERE v.status='approved' ORDER BY r.created DESC")->fetchAll();
   foreach ($rs as &$r) { $r['name'] = explode(' ', trim($r['name']))[0]; } unset($r);
-  out(['vendors' => $vs, 'reviews' => $rs, 'photos' => photosOf(array_column($vs, 'id')), 'ext' => extOf(array_column($vs, 'id'), true), 'ads' => liveAds()]);
+  out(['vendors' => $vs, 'reviews' => $rs, 'photos' => photosOf(array_column($vs, 'id')), 'ext' => extOf(array_column($vs, 'id'), true), 'ads' => liveAds(), 'home' => homeUrls()]);
 
 case 'register':
   if (!$isPost) fail('Bad request.', 405);
@@ -610,6 +620,20 @@ case 'admin_fbok':
   if (!$isPost) fail('Bad request.', 405);
   need('admin');
   db()->prepare('UPDATE wt_vendors SET fbok=? WHERE id=?')->execute([empty($b['on']) ? 0 : 1, (int)($b['id'] ?? 0)]);
+  out(['ok' => true]);
+
+case 'admin_home':
+  if (!$isPost) fail('Bad request.', 405);
+  need('admin');
+  if (!preg_match('~v\d+/[a-f0-9]{20}\.jpg$~', (string)($b['file'] ?? ''), $m)) fail('Photo not found.', 404);
+  $p = db(); $p->prepare('DELETE FROM wt_home WHERE file=?')->execute([$m[0]]);
+  if (!empty($b['on'])) {
+    $st = $p->prepare("SELECT (SELECT COUNT(*) FROM wt_photos ph JOIN wt_vendors v ON v.id=ph.vendor_id WHERE ph.file=? AND v.status='approved') + (SELECT COUNT(*) FROM wt_vendors WHERE cover=? AND status='approved')");
+    $st->execute([$m[0], $m[0]]); if (!(int)$st->fetchColumn()) fail('Photo not found.', 404);
+    $live = (int)$p->query("SELECT COUNT(*) FROM wt_home h WHERE EXISTS (SELECT 1 FROM wt_photos ph JOIN wt_vendors v ON v.id=ph.vendor_id WHERE ph.file=h.file AND v.status='approved') OR EXISTS (SELECT 1 FROM wt_vendors v WHERE v.cover=h.file AND v.status='approved')")->fetchColumn();
+    if ($live >= MAX_HOME) fail('The home slideshow can hold ' . MAX_HOME . ' photos. Take one out first.');
+    $p->prepare('INSERT INTO wt_home (file,created) VALUES (?,?)')->execute([$m[0], time()]);
+  }
   out(['ok' => true]);
 
 case 'photo_save':

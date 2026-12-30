@@ -10,7 +10,7 @@ No framework and no build step. Three parts:
 
 | Path | What it is |
 | --- | --- |
-| `index.html` | The whole front end: HTML, CSS and vanilla JS in one file (about 150 KB). The 13 site photos are WebP files in `img/`, referenced from `var P`. Pages are hash routes (`#home`, `#vendors`, `#vendor-<id>`, `#review-<id>`, `#join`, `#dashboard`, `#account`, `#admin`, `#planner`, `#protect`, `#legal`, ...). |
+| `index.html` | The whole front end: HTML, CSS and vanilla JS in one file (about 150 KB). The 8 site photos are WebP files in `img/`, referenced from `var P`. Pages are hash routes (`#home`, `#vendors`, `#vendor-<id>`, `#review-<id>`, `#join`, `#dashboard`, `#account`, `#admin`, `#planner`, `#protect`, `#legal`, ...). |
 | `api/index.php` | The whole back end: one PHP file, JSON API called as `/api/?a=<action>`. Uses PDO; MySQL on the host, SQLite for local tests. Creates and migrates its own tables on first request (`migrate()`), so new columns are added there with a safe `ALTER TABLE` guarded by a `SELECT` check. |
 | `.cpanel.yml` | Deploy script that cPanel runs. It copies files into `/home/wedtrust/public_html/`. |
 | `.htaccess` | Forces `https://wedtrust.lk` (no www, no http) and maps clean addresses to `page.php`. Also sets caching: photos for 7 days; pages, scripts and styles are checked on every visit. |
@@ -24,7 +24,7 @@ No framework and no build step. Three parts:
 Data tables (all prefixed `wt_`): `wt_users` (role customer, vendor or admin), `wt_vendors`
 (status pending, approved or rejected; `logo`, `cover`, `fbok`), `wt_reviews` (one per couple
 per vendor, four 1–5 scores), `wt_photos` (vendor album, max 12), `wt_ext` (Facebook reviews,
-max 10 per vendor, need admin approval), `wt_hits` (rate limiting), `wt_inv` (one invitation per couple; `plan` free, plus or full; `spent` counts deleted links that were already used), `wt_fam` (invited families, one link and reply each), `wt_slips` (payment slips), `wt_events` (site stats: daily totals per event, page, vendor and source; no personal data).
+max 10 per vendor, need admin approval), `wt_home` (files picked for the home slideshow, max 12), `wt_hits` (rate limiting), `wt_inv` (one invitation per couple; `plan` free, plus or full; `spent` counts deleted links that were already used), `wt_fam` (invited families, one link and reply each), `wt_slips` (payment slips), `wt_events` (site stats: daily totals per event, page, vendor and source; no personal data).
 
 Uploaded photos go to `public_html/uploads/v<vendorId>/` on the server. That folder is not in
 git and must never be deleted by a deploy.
@@ -34,7 +34,10 @@ git and must never be deleted by a deploy.
 - WedTrust Protect is off (`PROTECT_ON=false`): its pages show a "not open yet" panel. Do not turn it on until bookings and payments really exist.
 - In JS, `V` is the approved vendor list (array records: `[name, category, district, price, 0, 0, verified, styles, about, whatsapp, photos[], id, fb, logo, cover]`), `VID[i]` the vendor id, `IX[id]` the index, `L[i]` WedTrust reviews, `EXT[i]` Facebook reviews, `ME` the logged-in user, `MV` the logged-in vendor. `load()` fetches `vendors` and `me` from the API, then pages render.
 - Every value from the API is untrusted text: always pass it through `esc()` before putting it in HTML.
-- The site supports light and dark mode (CSS variables in `:root`) and must work at 360 px wide. Check both after any UI change.
+- The site supports light and dark mode (CSS variables in `:root`) and must fit every device, not only phones:
+  check 320, 360, 768, 1024, 1366, 1920 and 2560 px wide after any UI change.
+- Home slideshow: `covers()` shows vendor photos picked on the admin page ("Show on home", `HS`), taking turns between
+  vendors. With none picked it shows one photo per vendor. Tall photos are shown whole over a blurred copy.
 - **Never rewrite `index.html` whole.** It is 2 MB of mostly base64. Make targeted edits (exact string replacements) and run `node --check` on the extracted `<script>` afterwards.
 
 ## Deploying (how changes go live)
