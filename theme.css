@@ -26,7 +26,10 @@ h2,.sec{font-weight:500;letter-spacing:0}
 
 /* header: quiet, printed */
 .top{border-bottom:1px solid var(--line)}
-.brand h1{font-weight:600;letter-spacing:0}
+.brand h1{font-weight:600;letter-spacing:0;font-family:"Cormorant Garamond",Georgia,serif}
+/* logo: kept exactly as on the live site (rings, tick and colours) */
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]) .brand{--green:#560e1b;--gold:#8c5a3c;--gold2:#d0bba0;--rose:#9a3b4c;--mute:#74605f}}
+:root[data-theme="light"] .brand{--green:#560e1b;--gold:#8c5a3c;--gold2:#d0bba0;--rose:#9a3b4c;--mute:#74605f}
 .nav a{border-radius:0;padding:8px 10px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);border-bottom:1px solid transparent}
 .nav a:hover{color:var(--green)}
 .nav a.on{background:none;color:var(--green);border-bottom:1px solid var(--green)}
