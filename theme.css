@@ -137,3 +137,21 @@ h2,.sec{font-weight:500;letter-spacing:0}
 .pkn{font-family:'Abhaya Libre',Georgia,serif;font-size:22px}.pkp{font-size:18px;color:var(--gold,#8a6526)}.pk small{color:var(--mute);line-height:1.5}
 .lb-nav{position:absolute;top:50%;transform:translateY(-50%);width:48px;height:48px;border:0;border-radius:50%;background:rgba(255,253,248,.9);color:#2b1d1a;font-size:28px;cursor:pointer}
 .lb-nav.p{left:14px}.lb-nav.n{right:14px}.lb-n{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);color:#fff;font:14px system-ui,sans-serif;background:rgba(0,0,0,.35);padding:3px 10px;border-radius:999px}
+
+/* Review card with QR code (vendor dashboard > Review card). Prints 4 A6 cards on one A4 page. */
+.rc-sheet{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.rcard{background:#fbf5ea url(/img/paper.webp);border:1px solid #d9c3a0;outline:1px solid #d9c3a0;outline-offset:-8px;padding:26px 20px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px;color:#2b1d1a;font-family:'Abhaya Libre',Georgia,serif;break-inside:avoid}
+.rc-brand{display:flex;align-items:center;gap:8px}.rc-brand svg{width:30px;height:30px}.rc-brand span{font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:24px;color:#560e1b}.rc-brand i{font-style:normal;color:#8c5a3c}.rc-brand em{font-style:normal;font-size:.55em;color:#74605f}
+.rc-script{margin:6px 0 0;font-family:'Pinyon Script',cursive;font-size:32px;color:#9a7232;line-height:1}.rc-si{margin:0;font-size:15px;color:#4a3630}
+.rc-name{margin:4px 0;font-size:22px;line-height:1.2}.rc-qr{background:#fff;padding:6px;border:1px solid #e2d3bf}.rc-qr svg{display:block;width:150px;height:150px}
+.rc-how{margin:4px 0 0;font-size:15px;line-height:1.4;color:#4a3630}.rc-foot{margin:6px 0 0;font:11px system-ui,sans-serif;letter-spacing:.08em;color:#6b5650}
+@media print{
+  @page{size:A4;margin:0}
+  body *{visibility:hidden}
+  #pg-card,#pg-card .rc-sheet,#pg-card .rc-sheet *{visibility:visible}
+  #pg-card{position:absolute;left:0;top:0;width:210mm;margin:0;padding:0}
+  #pg-card h2,#pg-card .sub,#pg-card .no-print{display:none}
+  .rc-sheet{display:grid;grid-template-columns:105mm 105mm;grid-auto-rows:148mm;gap:0}
+  .rcard{width:105mm;height:148mm;box-sizing:border-box;justify-content:center;border:1px dashed #bbb;outline-offset:-6mm;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .rc-qr svg{width:48mm;height:48mm}
+}

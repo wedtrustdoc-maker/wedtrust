@@ -107,3 +107,8 @@ confirmation links from there. Register `admin@x.lk` to get the admin page. Dele
 - Never commit other photographers' photos to this public repo; upload them in the admin page after permission. List: docs/LOCATION-PHOTOS.md.
 - 11 real wedding covers are in img/loc/*-wedding.webp and locphotos.js with licence "Used with permission" (Jay confirmed permission on Jan 2, 2027). Never add another photographer's photo to the repo without his confirmation; he adds the rest in admin.
 - Admin → Location covers: filter (Needs a photo, Waiting for permission, Has a wedding photo), search, upload with instant preview, credit, admin-only source link (wt_loccov.src, https only), permission switch.
+
+## Review cards (Jan 2027)
+- Vendor dashboard and admin (approved vendors) open `#card` / `#card-<id>`: 4 printable A6 review cards on one A4 page, each with the vendor's own QR code to `/?utm_source=qrcard#review-<id>`. QR drawn in the browser by `qrcode.js` (MIT, Kazuhiko Arase, copied from npm qrcode-generator 1.4.4), loaded only on that page.
+- Reviews from the card follow the same rules: couple account with a confirmed email, one review per vendor, every review published, vendor can reply, admin removes only rule-breaking reviews. Vendors cannot approve or hide reviews (that would let them drop bad ones).
+- Profiles label the score "WedTrust rating" and show the Facebook count next to it.
