@@ -8,11 +8,20 @@ RewriteRule (^|/)\. - [F]
 RewriteRule ^docs(/|$) - [F,NC]
 RewriteRule \.(md|ini|yml|yaml|sqlite|sqlite3|db|sql|log|bak|old|orig|env|lock)$ - [F,NC]
 RewriteRule ^(config\.sample\.php|wedtrust_config\.php|config\.php)$ - [F,NC]
+RewriteCond %{THE_REQUEST} \s/+gate\.php [NC]
+RewriteRule ^ - [F]
 # www goes to the plain address, and http goes to https, on the same site (so test.wedtrust.lk stays on test)
 RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
 RewriteRule ^ https://%1%{REQUEST_URI} [L,R=301]
 RewriteCond %{HTTPS} !=on
 RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# Test site only: when wedtrust_gate.php exists one folder above the site, every request goes through gate.php
+# (password page). The live site has no such file, so this does nothing there.
+RewriteCond %{REQUEST_URI} !^/\.well-known/
+RewriteCond %{REQUEST_URI} !^/gate\.php$
+RewriteCond %{DOCUMENT_ROOT}/../wedtrust_gate.php -f
+RewriteRule ^ gate.php [L,QSA]
 
 # Clean page addresses (page.php serves index.html with that page's title and share preview)
 RewriteRule ^vendor/([0-9]+)(-[^/]*)?/?$ page.php?v=$1 [L,QSA]

@@ -112,3 +112,9 @@ confirmation links from there. Register `admin@x.lk` to get the admin page. Dele
 - Vendor dashboard and admin (approved vendors) open `#card` / `#card-<id>`: 4 printable A6 review cards on one A4 page, each with the vendor's own QR code to `/?utm_source=qrcard#review-<id>`. QR drawn in the browser by `qrcode.js` (MIT, Kazuhiko Arase, copied from npm qrcode-generator 1.4.4), loaded only on that page.
 - Reviews from the card follow the same rules: couple account with a confirmed email, one review per vendor, every review published, vendor can reply, admin removes only rule-breaking reviews. Vendors cannot approve or hide reviews (that would let them drop bad ones).
 - Profiles label the score "WedTrust rating" and show the Facebook count next to it.
+
+## Test-site password (gate.php)
+Directory Privacy (Auth*/Require) and FilesMatch/Require are ignored on this host; only RewriteRule works.
+So `.htaccess` sends every request to `gate.php` when `../wedtrust_gate.php` (outside the web root) exists.
+gate.php shows a password page, then serves pages, API, uploads and static files itself. Live has no gate file.
+Direct requests to /gate.php are 403. Keep gate.php's route list in step with the clean-address rules in .htaccess.

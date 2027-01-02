@@ -42,17 +42,30 @@ The test site uses a copy of your data, sends no emails to anyone and is locked 
 File Manager → `public_html/uploads` → **Copy** → to `wedtrust-test/site/uploads`. The test site now shows the same vendor photos.
 
 ## 7. Lock the test site with a password
-1. First press **Update from Remote** once (Git Version Control → wedtrust-test → Manage → Pull or Deploy), so the site has the newest files.
-2. cPanel → **Directory Privacy** → the **`wedtrust-test/site`** folder → tick **Password protect** → give it a name → create a user and password → Save.
-3. Open https://test.wedtrust.lk in a private window. It must ask for the password. If it opens without one, don't use the test site or share its link.
+On this server cPanel's Directory Privacy does not work (the site opens without a password), so the site has its own password page instead. It is off unless a file named `wedtrust_gate.php` sits in `/home/wedtrust/wedtrust-test/`. The live site never has that file, so live is not affected.
 
-(On this server a lock on the parent `wedtrust-test` folder does not protect `site`, so the lock goes on `site`.)
+1. If you turned on Directory Privacy for `wedtrust-test` or `wedtrust-test/site`, turn it off (untick Password protect → Save). It does nothing here and it blocks updates.
+2. Press **Update from Remote** on wedtrust-test, so the site has `gate.php` and the new `.htaccess`.
+3. Make the password's hash (so the real password is never stored). In cPanel → **Terminal**, run this, type your new password, press Enter:
+   ```
+   php -r 'echo password_hash(trim(fgets(STDIN)), PASSWORD_DEFAULT), PHP_EOL;'
+   ```
+   Copy the line it prints (it starts with `$2y$`).
+4. cPanel → File Manager → `/home/wedtrust/wedtrust-test/` (the folder **above** `site`) → + File → `wedtrust_gate.php`. Put in it, with your hash between the single quotes:
+   ```php
+   <?php return ['password_hash' => 'PASTE_THE_HASH_HERE'];
+   ```
+   No Terminal? Use `<?php return ['password' => 'your test password'];` instead. It works the same, but the password sits in the file as plain text.
+5. Open https://test.wedtrust.lk in a private window. It must show "WedTrust test site – This copy is locked". Type the password. It remembers this browser for 30 days.
+
+**Never put `wedtrust_gate.php` in `/home/wedtrust/`** (the folder above public_html): that would lock the live site.
+
+To turn the lock off, delete `wedtrust_gate.php`.
 
 ## Updating the test site later
-The lock adds a few lines to `site/.htaccess`, so Update from Remote can refuse to run when that file changed on GitHub. Then:
-1. Directory Privacy → `wedtrust-test/site` → untick Password protect → Save.
-2. Git Version Control → wedtrust-test → Manage → Pull or Deploy → **Update from Remote** (never Deploy).
-3. Directory Privacy → `wedtrust-test/site` → tick Password protect again (same user and password) → Save, and check it asks for the password.
+Git Version Control → wedtrust-test → Manage → Pull or Deploy → **Update from Remote** only (never Deploy). The password page keeps working, because it doesn't change any site file.
+
+If it says "The system could not contact the remote repository": the repository is public, so it needs no key. Check that the Clone URL on the Manage page is `https://github.com/wedtrustdoc-maker/wedtrust`, wait a few minutes and try again. If it still fails, try Update from Remote on the live `wedtrust` repository too (it only pulls, it doesn't deploy). If both fail, the server can't reach GitHub right now, and that's a question for the hosting company.
 
 ## 8. Check on test.wedtrust.lk (phone and computer)
 1. Home page and the cover slideshow.
