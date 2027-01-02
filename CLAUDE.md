@@ -105,3 +105,5 @@ confirmation links from there. Register `admin@x.lk` to get the admin page. Dele
 - Each location has a page: `#locations/<key>` (locDetail in index.html) with vendor photos, videos and who shot there.
 - Cover order: admin pick in `wt_loccov` (only when ok=1, "Permission confirmed"), then a tagged vendor photo, then `locphotos.js` (free-licence photos in img/loc), then a line drawing.
 - Never commit other photographers' photos to this public repo; upload them in the admin page after permission. List: docs/LOCATION-PHOTOS.md.
+- 11 real wedding covers are in img/loc/*-wedding.webp and locphotos.js with licence "Used with permission" (Jay confirmed permission on Jan 2, 2027). Never add another photographer's photo to the repo without his confirmation; he adds the rest in admin.
+- Admin → Location covers: filter (Needs a photo, Waiting for permission, Has a wedding photo), search, upload with instant preview, credit, admin-only source link (wt_loccov.src, https only), permission switch.

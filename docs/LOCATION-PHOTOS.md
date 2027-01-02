@@ -8,17 +8,17 @@ Photos from other photographers are **not** kept in this repository (it is publi
 
 | Location | Photographer / studio | Where it was found | Status |
 |---|---|---|---|
-| Galle Face Hotel | Amarante Lifestyle (Anu and Adrian Dharmaratne), named as the wedding's photographers on the page | https://weddingsutra.com/real-weddings/destination-weddings/dilara-and-kavinga-galle-face-hotel-colombo/ (the hotel at night photo) | Ask |
-| Taj Bentota Resort & Spa | Weddings by Shooting Stars (watermark on the photo) | https://weddingsutra.com/real-weddings/featured-weddings/srishti-and-jonan-taj-bentota-resort-spa-sri-lanka/ (bride on the sea-view balcony) | Ask |
-| Grand Hotel (Nuwara Eliya) | The Grand Hotel's own wedding page (ask the hotel) | https://www.thegrandhotelnuwaraeliya.com/weddings/out-door-wedding/ (garden wedding set-up) | Ask |
-| Worx | Ceylon Wedlock (watermark on the photo), posted by PreShoot Locations LK | https://www.facebook.com/preshootlocationslk/ (post of May 1, 2025, couple dancing by the plants) | Ask |
-| Garden of Ayden | Not named; small "Life" mark on the photo. Posted by PreShoot Locations LK | https://www.facebook.com/preshootlocationslk/ (post of March 6, 2025, couple under the white dome) | Ask |
-| Boutique 87 | Not named; small mark on the left edge. Posted by PreShoot Locations LK | https://www.facebook.com/preshootlocationslk/ (post of July 10, 2024, couple dancing in the brick ruins) | Ask |
-| Tintagel | Not named. Posted by the hotel's own page, Paradise Road Tintagel Colombo | https://www.facebook.com/ParadiseRoadTintagelColombo/photos (photo of September 7, 2026, couple by the black Mercedes) | Ask |
-| Water's Edge | Water's Edge's own website (ask the venue) | Google Images: "Wedding Venues in Colombo - WatersEdge" (couple on the vine walkway) | Ask |
-| Jetwing Lagoon | Fearless Photographers listing (photographer named on that page) | Google Images: "Real Weddings at Jetwing Lagoon", fearlessphotographers.com (couple under the big tree) | Ask |
-| Kahanda Kanda | KK Collection's own website (ask KK Collection) | Google Images: "Destination Weddings Sri Lanka", KK Collection (couple at the flower arch) | Ask |
-| Jetwing Lighthouse | Not named; a Facebook post titled "Jetwing Lighthouse wedding by the ocean in Galle" | Found through Google Images (couple in white on the sea deck) | Find the page, then ask |
+| Galle Face Hotel | Amarante Lifestyle (Anu and Adrian Dharmaratne), named as the wedding's photographers on the page | https://weddingsutra.com/real-weddings/destination-weddings/dilara-and-kavinga-galle-face-hotel-colombo/ (the hotel at night photo) | In the site (Jay confirmed permission, Jan 2, 2027) |
+| Taj Bentota Resort & Spa | Weddings by Shooting Stars (watermark on the photo) | https://weddingsutra.com/real-weddings/featured-weddings/srishti-and-jonan-taj-bentota-resort-spa-sri-lanka/ (bride on the sea-view balcony) | In the site (Jay confirmed permission, Jan 2, 2027) |
+| Grand Hotel (Nuwara Eliya) | The Grand Hotel's own wedding page (ask the hotel) | https://www.thegrandhotelnuwaraeliya.com/weddings/out-door-wedding/ (garden wedding set-up) | In the site (Jay confirmed permission, Jan 2, 2027) |
+| Worx | Ceylon Wedlock (watermark on the photo), posted by PreShoot Locations LK | https://www.facebook.com/preshootlocationslk/ (post of May 1, 2025, couple dancing by the plants) | In the site (Jay confirmed permission, Jan 2, 2027) |
+| Garden of Ayden | Not named; small "Life" mark on the photo. Posted by PreShoot Locations LK | https://www.facebook.com/preshootlocationslk/ (post of March 6, 2025, couple under the white dome) | In the site (Jay confirmed permission, Jan 2, 2027) |
+| Boutique 87 | Not named; small mark on the left edge. Posted by PreShoot Locations LK | https://www.facebook.com/preshootlocationslk/ (post of July 10, 2024, couple dancing in the brick ruins) | In the site (Jay confirmed permission, Jan 2, 2027) |
+| Tintagel | Not named. Posted by the hotel's own page, Paradise Road Tintagel Colombo | https://www.facebook.com/ParadiseRoadTintagelColombo/photos (photo of September 7, 2026, couple by the black Mercedes) | In the site (Jay confirmed permission, Jan 2, 2027) |
+| Water's Edge | Water's Edge's own website (ask the venue) | Google Images: "Wedding Venues in Colombo - WatersEdge" (couple on the vine walkway) | In the site (Jay confirmed permission, Jan 2, 2027) |
+| Jetwing Lagoon | Fearless Photographers listing (photographer named on that page) | Google Images: "Real Weddings at Jetwing Lagoon", fearlessphotographers.com (couple under the big tree) | In the site (Jay confirmed permission, Jan 2, 2027) |
+| Kahanda Kanda | KK Collection's own website (ask KK Collection) | Google Images: "Destination Weddings Sri Lanka", KK Collection (couple at the flower arch) | In the site (Jay confirmed permission, Jan 2, 2027) |
+| Jetwing Lighthouse | Not named; a Facebook post titled "Jetwing Lighthouse wedding by the ocean in Galle" | Found through Google Images (couple in white on the sea deck) | In the site (Jay confirmed permission, Jan 2, 2027); photographer name still to add |
 
 Checked and skipped for now: Mirissa Hills and Club Villa (Google showed pre-shoots that may be elsewhere). No wedding photo on the place's own page yet: Maniumpathy (food and magazine covers only), Tamarind Tree Garden Resort (rooms and food only), Water's Edge (no page found).
 
@@ -45,15 +45,12 @@ Most Sri Lankan pre-shoot and wedding photos are on photographers' Facebook and 
 
 These were resized and cropped for the site. The credit shows under each cover.
 
-## Locations with no photo yet (Taj Bentota, Grand Hotel, Worx, Garden of Ayden and Boutique 87 are still listed here until permission comes)
+## Locations with no wedding photo yet (Jay adds these himself in the admin panel)
 
 - Maniumpathy
 - 55tg Boutique Suites
 - Paradise Road Cafe
 - De Serram House
-- Worx
-- Water's Edge
-- Tintagel
 - Beddagana Wetland Park
 - The Manor Colombo
 - Barn House Studio
@@ -62,8 +59,6 @@ These were resized and cropped for the site. The credit shows under each cover.
 - Jetwing Blue
 - Eagles Lagoon View
 - Arie Lagoon
-- Jetwing Lagoon
-- Garden of Ayden
 - Gampaha Botanical Garden
 - Canal Garden Attanagalla
 - Arunora (අරැණෝරා)
@@ -82,28 +77,33 @@ These were resized and cropped for the site. The credit shows under each cover.
 - Samadhi Meditation Center
 - Amaya Hills
 - W15 Hanthana
-- Kahanda Kanda
 - Tamarind Tree Hotel (South)
 - Halala Kanda
-- Jetwing Lighthouse
 - Epic Unawatuna
 - Sisindu T & Sisindu C
 - Bartizan Galle Fort
 - Mirissa Hills
 - The Merchant Galle Fort
 - Selenya Unawatuna
-- Boutique 87
 - Club Villa
-- Taj Bentota Resort & Spa
 - Centara Ceysands Resort & Spa
 - Nisala Arana
 - Villa Bentota by KK Collection
 - Tangerine Beach Hotel
 - Blue Water
 - Kande Ela Reservoir
-- Grand Hotel
 - Victoria Park
 - Viceroy House
 - Grand Walawwa
 - Kegalle Zoo
 - Sith Arana Pothuhera
+
+## How Jay adds the rest (admin panel)
+
+Admin → Shoot locations → Location covers. The list opens on "Needs a photo" and has a search box. For each place:
+1. Save the photo to the phone.
+2. Write the photographer in the credit box, and paste where the photo was found (only the admin sees that link).
+3. Tick "I already have permission" if you do, then press Upload photo. The photo shows in the row straight away.
+4. Without the tick, the photo stays hidden from couples until you press Permission confirmed.
+
+An admin-uploaded cover shows instead of the built-in photo (the 11 wedding covers and the free-licence ones in img/loc/).

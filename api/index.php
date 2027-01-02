@@ -73,7 +73,7 @@ function migrate(PDO $p): void {
   // Cover photo the admin picked for a location (an uploaded file or a vendor photo). Overrides the automatic cover.
   $p->exec("CREATE TABLE IF NOT EXISTS wt_loccov (loc VARCHAR(80) NOT NULL PRIMARY KEY, file VARCHAR(120) NOT NULL, created INT NOT NULL)$tail");
   // Credit line for a cover, and whether the photographer said yes. A cover with ok=0 shows only on the admin page.
-  foreach (['credit' => "VARCHAR(160) NOT NULL DEFAULT ''", 'ok' => 'TINYINT NOT NULL DEFAULT 1'] as $col => $type) {
+  foreach (['credit' => "VARCHAR(160) NOT NULL DEFAULT ''", 'ok' => 'TINYINT NOT NULL DEFAULT 1', 'src' => "VARCHAR(300) NOT NULL DEFAULT ''"] as $col => $type) {
     try { $p->query("SELECT $col FROM wt_loccov LIMIT 1"); }
     catch (Throwable $e) { $p->exec("ALTER TABLE wt_loccov ADD COLUMN $col $type"); }
   }
@@ -167,9 +167,11 @@ function vidUrl($v): string {
 function locsOf(int $vid): array { $st = db()->prepare("SELECT id,name,area,town,status FROM wt_locs WHERE vendor_id=? AND status='pending'"); $st->execute([$vid]); return $st->fetchAll(); }
 function locsLive(): array { return db()->query("SELECT id,name,area,town FROM wt_locs WHERE status='live' ORDER BY name")->fetchAll(); }
 function locCovers(bool $all = false): array {
-  $o = []; foreach (db()->query('SELECT loc,file,credit,ok FROM wt_loccov' . ($all ? '' : ' WHERE ok=1'))->fetchAll() as $r) $o[$r['loc']] = ['u' => upUrl() . '/' . $r['file'], 'c' => $r['credit'], 'ok' => (int)$r['ok']];
+  // The source link is a note for the admin (where the photo was found, for asking permission), so couples never get it.
+  $o = []; foreach (db()->query('SELECT loc,file,credit,ok,src FROM wt_loccov' . ($all ? '' : ' WHERE ok=1'))->fetchAll() as $r) { $o[$r['loc']] = ['u' => upUrl() . '/' . $r['file'], 'c' => $r['credit'], 'ok' => (int)$r['ok']]; if ($all) $o[$r['loc']]['s'] = $r['src']; }
   return $o;
 }
+function srcUrl($u): string { $u = trim((string)$u); if ($u === '') return ''; if (strlen($u) > 300 || !preg_match('~^https://[^\s<>"\']+$~i', $u)) fail('The photo link must start with https://'); return $u; }
 function locVids(bool $public): array {
   return db()->query('SELECT x.id,x.vendor_id,x.loc,x.url,x.title FROM wt_locvids x JOIN wt_vendors v ON v.id=x.vendor_id' . ($public ? " WHERE v.status='approved'" : '') . ' ORDER BY x.id DESC')->fetchAll();
 }
@@ -782,17 +784,18 @@ case 'admin_loccov':
   if (!$isPost) fail('Bad request.', 405);
   need('admin'); $loc = locKey($b['loc'] ?? ''); if ($loc === '') fail('Location not found.', 404);
   $p = db(); $st = $p->prepare('SELECT file FROM wt_loccov WHERE loc=?'); $st->execute([$loc]); $old = (string)$st->fetchColumn();
+  $src = srcUrl($b['src'] ?? ''); // checked first, so a bad link never leaves an uploaded file behind
   $file = '';
   if (!empty($_FILES['photo'])) $file = saveImage($_FILES['photo'], 0, 1600);
   elseif (!empty($b['photo'])) { $st = $p->prepare('SELECT file FROM wt_photos WHERE id=?'); $st->execute([(int)$b['photo']]); $file = (string)$st->fetchColumn(); if ($file === '') fail('Photo not found.', 404); }
   if (array_key_exists('ok', $b) && empty($_FILES['photo']) && empty($b['photo'])) {
     // Only the permission switch or the credit changed.
-    $p->prepare('UPDATE wt_loccov SET ok=?, credit=? WHERE loc=?')->execute([empty($b['ok']) ? 0 : 1, s($b['credit'] ?? '', 160), $loc]);
+    $p->prepare('UPDATE wt_loccov SET ok=?, credit=?, src=? WHERE loc=?')->execute([empty($b['ok']) ? 0 : 1, s($b['credit'] ?? '', 160), srcUrl($b['src'] ?? ''), $loc]);
     out(['ok' => true]);
   }
   $p->prepare('DELETE FROM wt_loccov WHERE loc=?')->execute([$loc]);
   // An uploaded photo from another photographer waits for the admin to confirm permission (ok=0) unless they tick it now.
-  if ($file !== '') $p->prepare('INSERT INTO wt_loccov (loc,file,created,credit,ok) VALUES (?,?,?,?,?)')->execute([$loc, $file, time(), s($b['credit'] ?? '', 160), !empty($_FILES['photo']) ? (empty($b['ok']) ? 0 : 1) : 1]);
+  if ($file !== '') $p->prepare('INSERT INTO wt_loccov (loc,file,created,credit,ok,src) VALUES (?,?,?,?,?,?)')->execute([$loc, $file, time(), s($b['credit'] ?? '', 160), !empty($_FILES['photo']) ? (empty($b['ok']) ? 0 : 1) : 1, $src]);
   if ($old !== '' && strpos($old, 'v0/') === 0 && $old !== $file) { $q = upDir() . '/' . $old; if (preg_match('~^v0/[a-f0-9]{20}\.jpg$~', $old) && is_file($q)) @unlink($q); }
   out(['ok' => true]);
 
