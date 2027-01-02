@@ -60,7 +60,7 @@ file in the repo, and never ask Jay to paste a password into chat.
 - Limits and prices are in `INV_PLANS` in `api/index.php` (50 free, 150 for Rs. 990, 1000 for Rs. 1,990). The server checks the limit.
 - Paid lists stay closed until `bank_details` is set in the server settings file. Couples then upload a bank slip, and Jay approves it on the admin page.
 - Slip photos are private: `/home/wedtrust/wedtrust_slips/`, outside `public_html`. Never move them into `uploads/`.
-- Guest names, numbers, replies and slip photos are deleted 90 days after the wedding date (`invPurge()`). The privacy policy says so; change both together.
+- Guest names, numbers, replies and slip photos are deleted 90 days after the wedding date (`invPurge()`). It runs only when someone who is logged in as a couple or admin opens `#guests` or `#invite`, so Jay opens `#guests` once a week (his choice, Jan 2027). The privacy policy says "within 7 days after that"; change both together.
 - `/i/...` and `/invitations` need the `.htaccess` rules, so `php -S` alone does not serve them. Open `/i.php?t=sample` instead.
 
 ## Testing locally

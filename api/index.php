@@ -45,6 +45,8 @@ function migrate(PDO $p): void {
   $p->exec("CREATE TABLE IF NOT EXISTS wt_users (id $id, email VARCHAR(190) NOT NULL UNIQUE, pass VARCHAR(255) NOT NULL,
     name VARCHAR(80) NOT NULL, role VARCHAR(10) NOT NULL, verified TINYINT NOT NULL DEFAULT 0, vtoken VARCHAR(64) NULL,
     rtoken VARCHAR(64) NULL, rexp INT NULL, created INT NOT NULL)$tail");
+  // When the person agreed to storage in India (0 = signed up before 2 Jan 2027, never asked).
+  try { $p->query('SELECT india FROM wt_users LIMIT 1'); } catch (Throwable $e) { $p->exec('ALTER TABLE wt_users ADD COLUMN india INT NOT NULL DEFAULT 0'); }
   $p->exec("CREATE TABLE IF NOT EXISTS wt_vendors (id $id, user_id $ref NOT NULL UNIQUE, name VARCHAR(80) NOT NULL,
     category VARCHAR(30) NOT NULL, district VARCHAR(30) NOT NULL, price INT NOT NULL DEFAULT 0, whatsapp VARCHAR(15) NOT NULL,
     styles VARCHAR(200) NOT NULL DEFAULT '', about TEXT NULL, fb VARCHAR(255) NOT NULL DEFAULT '',
@@ -415,13 +417,14 @@ case 'register':
   if (strlen($pass) < 8) fail('Password must be at least 8 characters.');
   $vf = $role === 'vendor' ? vendorFields($b) : null;
   if ($role === 'vendor' && empty($b['agree'])) fail('Please accept both vendor agreements.');
+  if (empty($b['india'])) fail('Please agree to your data being stored in India. If you do not see that box, refresh the page.');
   $p = db(); $st = $p->prepare('SELECT id FROM wt_users WHERE email=?'); $st->execute([$email]);
   if ($st->fetch()) fail('This email is already registered. Please log in, or reset your password.');
   $isAdmin = strtolower($CFG['admin_email'] ?? '') === $email;
   $tok = bin2hex(random_bytes(24));
   $p->beginTransaction();
-  $p->prepare('INSERT INTO wt_users (email,pass,name,role,verified,vtoken,created) VALUES (?,?,?,?,0,?,?)')
-    ->execute([$email, password_hash($pass, PASSWORD_DEFAULT), $name, $isAdmin ? 'admin' : $role, $tok, time()]);
+  $p->prepare('INSERT INTO wt_users (email,pass,name,role,verified,vtoken,created,india) VALUES (?,?,?,?,0,?,?,?)')
+    ->execute([$email, password_hash($pass, PASSWORD_DEFAULT), $name, $isAdmin ? 'admin' : $role, $tok, time(), time()]);
   $uid = (int)$p->lastInsertId();
   if ($vf && !$isAdmin) {
     $p->prepare('INSERT INTO wt_vendors (user_id,name,category,district,price,whatsapp,styles,about,fb,status,created) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
