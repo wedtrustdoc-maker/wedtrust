@@ -2,6 +2,9 @@
    Change the text here and the home page follows. Keep the quotes and commas.
    Stage keys (preshoot, setting, poruwa, wedding, homecoming) must match STAGES in api/index.php. */
 window.WT = {
+  // WedTrust's own phone number, shown in the footer and on the For vendors page (call and WhatsApp).
+  // phone is how it reads; intl is the same number with 94 and without the first 0.
+  contact: { phone: "074 192 0960", intl: "94741920960" },
   hero: {
     script: "Your wedding,",
     title: "planned with trust.",
