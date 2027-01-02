@@ -471,8 +471,11 @@ document.addEventListener("keydown",function(e){if(location.hash.indexOf("#vendo
 function im(k,c,a){return '<img class="'+c+'" src="'+IMG[k]+'" alt="'+a+'" loading="lazy">'}
 /* Home slideshow: photos from approved vendors. The admin picks them ("Show on home"); if none are picked, one photo per vendor is shown. */
 var HS=[];
+function shuf(a){for(var k=a.length-1;k>0;k--){var j=Math.floor(Math.random()*(k+1)),t=a[k];a[k]=a[j];a[j]=t}return a}
 function covers(){var by=[],out=[];V.forEach(function(v,i){var all=v[10].map(function(p){return p[2]}).concat(v[14]?[v[14]]:[]),pick=HS.filter(function(u){return all.indexOf(u)>=0});if(pick.length)by.push([i,pick])});
 if(!by.length)V.forEach(function(v,i){var u=v[10][0]?v[10][0][2]:v[14];if(u)by.push([i,[u]])});
+/* Random order on every visit, so no vendor is always first. Vendors still take turns. */
+shuf(by);by.forEach(function(x){shuf(x[1])});
 for(var r=0;out.length<12&&by.some(function(x){return x[1][r]});r++)by.forEach(function(x){if(x[1][r]&&out.length<12)out.push({i:x[0],u:x[1][r]})});return out}
 function covFit(f){var m=f&&f.querySelector("img"),c=$("cov");if(!m||!m.naturalWidth||!c||!c.clientHeight)return;var a=m.naturalWidth/m.naturalHeight,b=c.clientWidth/c.clientHeight,fit=Math.min(a/b,b/a)<.62;f.classList.toggle("fit",fit);f.querySelector(".bd").style.backgroundImage=fit?"url("+JSON.stringify(m.src)+")":""}
 function covLoad(f){var m=f&&f.querySelector("img");if(!m||m.src||!m.dataset.src)return;var n=0;m.onload=function(){f.classList.add("ok");covFit(f)};
@@ -519,9 +522,10 @@ var h='<section class="hero2"><h2 class="ht">'+(WH.script?'<span class="wt-scrip
 +'<div class="sr"><input class="in" id="hq" type="search" placeholder="Search Kandyan Osariya, Poruwa decor, Galle venues" aria-label="Search"><button class="go" data-go="1">Search</button></div>'
 +'<div class="row"><a class="go alt" href="#planner">Plan my budget</a><a class="lnk" href="#vendors">Browse all vendors</a></div>'
 +(V.length?'<div class="proof"><div><b>'+V.length+'</b><small>Vendors</small></div>'+(avg?'<div><b>'+avg+' ★</b><small>Average rating</small></div>':'')+(NR>=10?'<div><b>'+NR+'</b><small>Reviews</small></div>':'')+'</div>':'<p class="fresh">We are onboarding our first verified vendors. Every rating here will come from a registered couple with a confirmed email.</p>')+'</div></section>'+trustBar();
-var cs=covers();if(cs.length)h+='<section class="cov" id="cov" role="group" aria-roledescription="carousel" aria-label="Photos from our vendors">'+cs.map(function(c,k){var v=V[c.i];return '<figure aria-hidden="'+(k?'true':'false')+'"'+(k?'':' class="on"')+'><i class="bd"></i><img data-src="'+esc(c.u)+'" alt="'+esc("Photo from "+v[0])+'" draggable="false"><figcaption><a href="#vendor-'+VID[c.i]+'" draggable="false"><b>'+esc(v[0])+'</b></a>'+esc(v[1])+', '+esc(v[2])+'</figcaption></figure>'}).join("")
+/* The vendor photo slideshow (cover) comes first, then the headline. */
+var hh=h;h="";var cs=covers();if(cs.length)h+='<section class="cov" id="cov" role="group" aria-roledescription="carousel" aria-label="Photos from our vendors">'+cs.map(function(c,k){var v=V[c.i];return '<figure aria-hidden="'+(k?'true':'false')+'"'+(k?'':' class="on"')+'><i class="bd"></i><img data-src="'+esc(c.u)+'" alt="'+esc("Photo from "+v[0])+'" draggable="false"><figcaption><a href="#vendor-'+VID[c.i]+'" draggable="false"><b>'+esc(v[0])+'</b></a>'+esc(v[1])+', '+esc(v[2])+'</figcaption></figure>'}).join("")
 +(cs.length>1?'<div class="covui"><button data-cv="prev" aria-label="Previous photo">‹</button><div class="covdots">'+cs.map(function(c,k){return '<button data-cv="dot" aria-label="Show photo '+(k+1)+'" aria-current="'+(k?'false':'true')+'"></button>'}).join("")+'</div><button data-cv="next" aria-label="Next photo">›</button><button data-cv="pp" aria-label="Pause slideshow">❚❚</button></div>':'')+'</section>';
-h+=journey();
+h+=hh;h+=journey();
 var cl=["#560e1b","#7d2a39","#a04a55","#bd7a73","#d0bba0","#c4a784","#a88866","#7f6650"];
 h+='<section class="pl"><div class="fr">'+im("plan","sp","Bride in a red lehenga in front of a white shrine")+'</div><div><h3 class="sec">Know where every rupee goes</h3><p class="sub">Tell us your budget. We split it across your wedding and show vendors that fit each part.</p>'
 +'<div class="split-bar" aria-hidden="true">'+CATS.map(function(c,k){return '<i style="width:'+c[1]*100+'%;background:'+cl[k]+'"></i>'}).join("")+'</div>'

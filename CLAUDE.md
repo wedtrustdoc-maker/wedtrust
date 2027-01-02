@@ -38,7 +38,7 @@ git and must never be deleted by a deploy.
 - Every value from the API is untrusted text: always pass it through `esc()` before putting it in HTML.
 - The site supports light and dark mode (CSS variables in `:root`) and must fit every device, not only phones:
   check 320, 360, 768, 1024, 1366, 1920 and 2560 px wide after any UI change.
-- Home slideshow: `covers()` shows vendor photos picked on the admin page ("Show on home", `HS`), taking turns between
+- Home slideshow (the cover, first thing on the home page): `covers()` shows vendor photos picked on the admin page ("Show on home", `HS`), in a new random order on every visit, taking turns between
   vendors. With none picked it shows one photo per vendor. Tall photos are shown whole over a blurred copy.
 - **Never rewrite `index.html` whole.** It is 2 MB of mostly base64. Make targeted edits (exact string replacements) and run `node --check` on the extracted `<script>` afterwards.
 
