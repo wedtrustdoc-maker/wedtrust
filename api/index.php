@@ -61,6 +61,22 @@ function migrate(PDO $p): void {
   // Part of the wedding day for an album photo (see STAGES). Empty means not set.
   try { $p->query('SELECT stage FROM wt_photos LIMIT 1'); }
   catch (Throwable $e) { $p->exec("ALTER TABLE wt_photos ADD COLUMN stage VARCHAR(20) NOT NULL DEFAULT ''"); }
+  // Shoot location an album photo was taken at: a location key (see LOC in index.html, or 'u' + wt_locs id).
+  try { $p->query('SELECT loc FROM wt_photos LIMIT 1'); }
+  catch (Throwable $e) { $p->exec("ALTER TABLE wt_photos ADD COLUMN loc VARCHAR(80) NOT NULL DEFAULT ''"); }
+  // Shoot locations added by vendors or the admin, on top of the built-in list. Shown only when status is 'live'.
+  $p->exec("CREATE TABLE IF NOT EXISTS wt_locs (id $id, name VARCHAR(120) NOT NULL, area VARCHAR(30) NOT NULL DEFAULT 'Other', town VARCHAR(60) NOT NULL DEFAULT '',
+    status VARCHAR(10) NOT NULL DEFAULT 'pending', vendor_id INT NOT NULL DEFAULT 0, created INT NOT NULL)$tail");
+  // Videos vendors shot at a location (YouTube or Facebook links).
+  $p->exec("CREATE TABLE IF NOT EXISTS wt_locvids (id $id, vendor_id $ref NOT NULL, loc VARCHAR(80) NOT NULL, url VARCHAR(300) NOT NULL,
+    title VARCHAR(80) NOT NULL DEFAULT '', created INT NOT NULL)$tail");
+  // Cover photo the admin picked for a location (an uploaded file or a vendor photo). Overrides the automatic cover.
+  $p->exec("CREATE TABLE IF NOT EXISTS wt_loccov (loc VARCHAR(80) NOT NULL PRIMARY KEY, file VARCHAR(120) NOT NULL, created INT NOT NULL)$tail");
+  // Credit line for a cover, and whether the photographer said yes. A cover with ok=0 shows only on the admin page.
+  foreach (['credit' => "VARCHAR(160) NOT NULL DEFAULT ''", 'ok' => 'TINYINT NOT NULL DEFAULT 1'] as $col => $type) {
+    try { $p->query("SELECT $col FROM wt_loccov LIMIT 1"); }
+    catch (Throwable $e) { $p->exec("ALTER TABLE wt_loccov ADD COLUMN $col $type"); }
+  }
   $p->exec("CREATE TABLE IF NOT EXISTS wt_ext (id $id, vendor_id $ref NOT NULL, name VARCHAR(60) NOT NULL, rec TINYINT NOT NULL DEFAULT 0,
     body TEXT NOT NULL, url VARCHAR(300) NOT NULL, rdate VARCHAR(20) NOT NULL DEFAULT '', status VARCHAR(10) NOT NULL DEFAULT 'pending', created INT NOT NULL)$tail");
   $p->exec("CREATE TABLE IF NOT EXISTS wt_locsug (id $id, loc VARCHAR(120) NOT NULL, what VARCHAR(40) NOT NULL, body TEXT NOT NULL,
@@ -140,6 +156,23 @@ function vendorFields(array $b): array {
 const MAX_PHOTOS = 12;
 // Parts of the wedding day a vendor can tag an album photo with. Keep in step with stages in content.js.
 const STAGES = ['', 'preshoot', 'setting', 'poruwa', 'wedding', 'homecoming'];
+const MAX_VIDS = 20;
+const LOC_AREAS = ['Colombo', 'Negombo', 'Gampaha', 'Kandy', 'South Coast', 'Bentota', 'Hill Country', 'Other'];
+// A location key: a built-in location's slug (letters, numbers, dashes) or 'u' + a wt_locs id.
+function locKey($v): string { $v = strtolower(trim((string)$v)); return preg_match('/^[a-z0-9][a-z0-9-]{0,79}$/', $v) ? $v : ''; }
+function vidUrl($v): string {
+  $v = trim((string)$v);
+  return preg_match('~^https://(www\.|m\.)?(youtube\.com/(watch\?v=|shorts/|live/)[A-Za-z0-9_-]{6,}|youtu\.be/[A-Za-z0-9_-]{6,}|facebook\.com/\S+|fb\.watch/\S+)~i', $v) && strlen($v) <= 300 ? $v : '';
+}
+function locsOf(int $vid): array { $st = db()->prepare("SELECT id,name,area,town,status FROM wt_locs WHERE vendor_id=? AND status='pending'"); $st->execute([$vid]); return $st->fetchAll(); }
+function locsLive(): array { return db()->query("SELECT id,name,area,town FROM wt_locs WHERE status='live' ORDER BY name")->fetchAll(); }
+function locCovers(bool $all = false): array {
+  $o = []; foreach (db()->query('SELECT loc,file,credit,ok FROM wt_loccov' . ($all ? '' : ' WHERE ok=1'))->fetchAll() as $r) $o[$r['loc']] = ['u' => upUrl() . '/' . $r['file'], 'c' => $r['credit'], 'ok' => (int)$r['ok']];
+  return $o;
+}
+function locVids(bool $public): array {
+  return db()->query('SELECT x.id,x.vendor_id,x.loc,x.url,x.title FROM wt_locvids x JOIN wt_vendors v ON v.id=x.vendor_id' . ($public ? " WHERE v.status='approved'" : '') . ' ORDER BY x.id DESC')->fetchAll();
+}
 function upDir(): string { global $CFG; return rtrim($CFG['upload_dir'] ?? (dirname(__DIR__) . '/uploads'), '/'); }
 function upUrl(): string { global $CFG; return rtrim($CFG['upload_url'] ?? '/uploads', '/'); }
 function myVendor(array $u): array {
@@ -149,7 +182,7 @@ function myVendor(array $u): array {
 function photosOf(array $vendorIds): array {
   if (!$vendorIds) return [];
   $in = implode(',', array_fill(0, count($vendorIds), '?'));
-  $st = db()->prepare("SELECT id,vendor_id,file,title,caption,pos,stage FROM wt_photos WHERE vendor_id IN ($in) ORDER BY vendor_id,pos,id");
+  $st = db()->prepare("SELECT id,vendor_id,file,title,caption,pos,stage,loc FROM wt_photos WHERE vendor_id IN ($in) ORDER BY vendor_id,pos,id");
   $st->execute(array_values($vendorIds)); $out = [];
   foreach ($st->fetchAll() as $r) { $r['url'] = upUrl() . '/' . $r['file']; unset($r['file']); $out[] = $r; }
   return $out;
@@ -238,7 +271,7 @@ const MAX_HOME = 12;
 function homeUrls(): array { $st = db()->prepare('SELECT file FROM wt_home WHERE ends=0 OR ends>? ORDER BY created, file'); $st->execute([time()]); return array_map(fn($f) => upUrl() . '/' . $f, $st->fetchAll(PDO::FETCH_COLUMN)); }
 /* All cover slots, live and ended, for the admin page. */
 function homeSlots(): array { $out = []; foreach (db()->query('SELECT file, created, ends, note FROM wt_home ORDER BY created, file')->fetchAll() as $r) { $r['url'] = upUrl() . '/' . $r['file']; unset($r['file']); $out[] = $r; } return $out; }
-function dropPhotoFile(string $file): void { db()->prepare('DELETE FROM wt_home WHERE file=?')->execute([$file]); $p = upDir() . '/' . $file; if (preg_match('~^v\d+/[a-f0-9]{20}\.jpg$~', $file) && is_file($p)) @unlink($p); }
+function dropPhotoFile(string $file): void { db()->prepare('DELETE FROM wt_home WHERE file=?')->execute([$file]); db()->prepare('DELETE FROM wt_loccov WHERE file=?')->execute([$file]); $p = upDir() . '/' . $file; if (preg_match('~^v\d+/[a-f0-9]{20}\.jpg$~', $file) && is_file($p)) @unlink($p); }
 
 /* ===== Digital invitations =====
    One invitation per couple account. Each family gets its own link (/i/<token>, served by i.php).
@@ -295,7 +328,7 @@ switch ($a) {
 case 'me':
   $u = me(); $v = null;
   if ($u && $u['role'] === 'vendor') { $st = db()->prepare('SELECT * FROM wt_vendors WHERE user_id=?'); $st->execute([$u['id']]); $v = $st->fetch() ?: null; if ($v) $v = brandUrls($v); }
-  out(['user' => $u ? ['name' => $u['name'], 'email' => $u['email'], 'role' => $u['role']] : null, 'vendor' => $v, 'photos' => $v ? photosOf([$v['id']]) : [], 'max_photos' => MAX_PHOTOS, 'ext' => $v ? extOf([$v['id']], false) : [], 'max_ext' => MAX_EXT, 'ads' => $v ? adsOf((int)$v['id']) : [], 'max_ads' => MAX_ADS,
+  out(['user' => $u ? ['name' => $u['name'], 'email' => $u['email'], 'role' => $u['role']] : null, 'vendor' => $v, 'photos' => $v ? photosOf([$v['id']]) : [], 'vids' => $v ? array_values(array_filter(locVids(false), fn($x) => (int)$x['vendor_id'] === (int)$v['id'])) : [], 'my_locs' => $v ? locsOf((int)$v['id']) : [], 'max_photos' => MAX_PHOTOS, 'ext' => $v ? extOf([$v['id']], false) : [], 'max_ext' => MAX_EXT, 'ads' => $v ? adsOf((int)$v['id']) : [], 'max_ads' => MAX_ADS,
     'vstats' => $v ? sums('SELECT ev, SUM(n) c FROM wt_events WHERE vid=? AND day>=? GROUP BY ev', [(int)$v['id'], statDay(29)]) : []]);
 
 case 'inv_get': $u = need('customer', 'admin'); invPurge(); out(invState($u));
@@ -415,7 +448,8 @@ case 'vendors':
   $vs = array_map('brandUrls', $p->query("SELECT id,name,category,district,price,whatsapp,styles,about,fb,logo,cover FROM wt_vendors WHERE status='approved' ORDER BY id")->fetchAll());
   $rs = $p->query("SELECT r.id,r.vendor_id,r.rating,r.s1,r.s2,r.s3,r.s4,r.body,r.reply,r.created,u.name FROM wt_reviews r JOIN wt_users u ON u.id=r.user_id JOIN wt_vendors v ON v.id=r.vendor_id WHERE v.status='approved' ORDER BY r.created DESC")->fetchAll();
   foreach ($rs as &$r) { $r['name'] = explode(' ', trim($r['name']))[0]; } unset($r);
-  out(['vendors' => $vs, 'reviews' => $rs, 'photos' => photosOf(array_column($vs, 'id')), 'ext' => extOf(array_column($vs, 'id'), true), 'ads' => liveAds(), 'home' => homeUrls()]);
+  out(['vendors' => $vs, 'reviews' => $rs, 'photos' => photosOf(array_column($vs, 'id')), 'ext' => extOf(array_column($vs, 'id'), true), 'ads' => liveAds(), 'home' => homeUrls(),
+    'locs' => locsLive(), 'loccov' => locCovers(), 'vids' => locVids(true)]);
 
 case 'register':
   if (!$isPost) fail('Bad request.', 405);
@@ -568,7 +602,9 @@ case 'admin':
     'popups' => sums("SELECT page, ev, SUM(n) c FROM wt_events WHERE day>=? AND ev IN ('pop','popc') GROUP BY page, ev", $since),
     'vendors' => sums('SELECT vid, ev, SUM(n) c FROM wt_events WHERE day>=? AND vid>0 GROUP BY vid, ev', $since),
   ];
-  out(['stats' => $stats, 'locsug' => $ls, 'vendors' => $vs, 'reviews' => $rs, 'users' => $n, 'photos' => photosOf(array_column($vs, 'id')), 'ext' => extOf(array_column($vs, 'id'), false), 'ads' => adsOf(null), 'home' => homeSlots()]);
+  out(['stats' => $stats, 'locsug' => $ls, 'vendors' => $vs, 'reviews' => $rs, 'users' => $n, 'photos' => photosOf(array_column($vs, 'id')), 'ext' => extOf(array_column($vs, 'id'), false), 'ads' => adsOf(null), 'home' => homeSlots(),
+    'locs' => $p->query('SELECT l.*, v.name AS vendor FROM wt_locs l LEFT JOIN wt_vendors v ON v.id=l.vendor_id ORDER BY (l.status=\'pending\') DESC, l.name')->fetchAll(),
+    'loccov' => locCovers(true), 'vids' => locVids(false)]);
 
 case 'admin_vendor':
   if (!$isPost) fail('Bad request.', 405);
@@ -591,9 +627,9 @@ case 'photo_add':
   if ((int)$n >= MAX_PHOTOS) fail('Your album is full (' . MAX_PHOTOS . ' pages). Delete a page to add another.');
   if (empty($_FILES['photo'])) fail('Please choose a photo.');
   $file = saveImage($_FILES['photo'], (int)$v['id']);
-  db()->prepare('INSERT INTO wt_photos (vendor_id,file,title,caption,pos,created) VALUES (?,?,?,?,?,?)')
-    ->execute([$v['id'], $file, s($b['title'] ?? '', 80), s($b['caption'] ?? '', 200), (int)$mx + 1, time()]);
-  out(['ok' => true]);
+  db()->prepare('INSERT INTO wt_photos (vendor_id,file,title,caption,pos,created,loc) VALUES (?,?,?,?,?,?,?)')
+    ->execute([$v['id'], $file, s($b['title'] ?? '', 80), s($b['caption'] ?? '', 200), (int)$mx + 1, time(), locKey($b['loc'] ?? '')]);
+  out(['ok' => true, 'id' => (int)db()->lastInsertId()]);
 
 case 'brand_upload':
   if (!$isPost) fail('Bad request.', 405);
@@ -675,17 +711,89 @@ case 'photo_save':
   $u = need('vendor'); $v = myVendor($u);
   $stage = (string)($b['stage'] ?? '');
   if (!in_array($stage, STAGES, true)) $stage = '';
-  db()->prepare('UPDATE wt_photos SET title=?, caption=?, stage=? WHERE id=? AND vendor_id=?')
-    ->execute([s($b['title'] ?? '', 80), s($b['caption'] ?? '', 200), $stage, (int)($b['id'] ?? 0), $v['id']]);
+  $upd = ['title=?' => s($b['title'] ?? '', 80), 'caption=?' => s($b['caption'] ?? '', 200), 'stage=?' => $stage];
+  if (array_key_exists('loc', $b)) $upd['loc=?'] = locKey($b['loc']);
+  db()->prepare('UPDATE wt_photos SET ' . implode(', ', array_keys($upd)) . ' WHERE id=? AND vendor_id=?')
+    ->execute(array_merge(array_values($upd), [(int)($b['id'] ?? 0), $v['id']]));
   out(['ok' => true, 'message' => 'Saved.']);
 
 case 'admin_photo':
   // The admin sets the part of the wedding day for any vendor's album photo.
   if (!$isPost) fail('Bad request.', 405);
   need('admin');
+  if (array_key_exists('loc', $b)) { db()->prepare('UPDATE wt_photos SET loc=? WHERE id=?')->execute([locKey($b['loc']), (int)($b['id'] ?? 0)]); out(['ok' => true]); }
   $stage = (string)($b['stage'] ?? '');
   if (!in_array($stage, STAGES, true)) fail('Unknown part of the day.');
   db()->prepare('UPDATE wt_photos SET stage=? WHERE id=?')->execute([$stage, (int)($b['id'] ?? 0)]);
+  out(['ok' => true]);
+
+case 'loc_add':
+  // A vendor adds a shoot location that is not on the list. It shows publicly after the admin approves it.
+  if (!$isPost) fail('Bad request.', 405);
+  $u = need('vendor', 'admin'); limit('loc_add', 20, 86400);
+  $name = s($b['name'] ?? '', 120); $town = s($b['town'] ?? '', 60); $area = s($b['area'] ?? '', 30);
+  if (mb_strlen($name) < 3) fail('Please enter the location name.');
+  if (!in_array($area, LOC_AREAS, true)) $area = 'Other';
+  $vid = $u['role'] === 'vendor' ? (int)myVendor($u)['id'] : 0;
+  $st = db()->prepare('SELECT id FROM wt_locs WHERE LOWER(name)=LOWER(?)'); $st->execute([$name]); $old = $st->fetchColumn();
+  if ($old) out(['ok' => true, 'key' => 'u' . $old]);
+  db()->prepare('INSERT INTO wt_locs (name,area,town,status,vendor_id,created) VALUES (?,?,?,?,?,?)')->execute([$name, $area, $town, $u['role'] === 'admin' ? 'live' : 'pending', $vid, time()]);
+  $id = (int)db()->lastInsertId();
+  if ($u['role'] === 'vendor' && !empty($CFG['admin_email'])) mailto($CFG['admin_email'], 'New shoot location to check: ' . $name, "A vendor added a shoot location.\n\n$name\n$town ($area)\n\nApprove or merge it in the admin page: " . site() . "/#admin");
+  out(['ok' => true, 'key' => 'u' . $id]);
+
+case 'admin_loc':
+  // Approve, rename, merge into another location, or delete a location vendors added.
+  if (!$isPost) fail('Bad request.', 405);
+  need('admin'); $id = (int)($b['id'] ?? 0); $do = (string)($b['do'] ?? ''); $p = db();
+  if ($do === 'live') $p->prepare("UPDATE wt_locs SET status='live', name=COALESCE(NULLIF(?,''),name), town=?, area=? WHERE id=?")->execute([s($b['name'] ?? '', 120), s($b['town'] ?? '', 60), in_array($b['area'] ?? '', LOC_AREAS, true) ? $b['area'] : 'Other', $id]);
+  elseif ($do === 'merge' || $do === 'delete') {
+    $to = $do === 'merge' ? locKey($b['into'] ?? '') : '';
+    if ($do === 'merge' && ($to === '' || $to === 'u' . $id)) fail('Pick the location to merge into.');
+    $p->prepare('UPDATE wt_photos SET loc=? WHERE loc=?')->execute([$to, 'u' . $id]);
+    if ($to !== '') $p->prepare('UPDATE wt_locvids SET loc=? WHERE loc=?')->execute([$to, 'u' . $id]);
+    else $p->prepare('DELETE FROM wt_locvids WHERE loc=?')->execute(['u' . $id]);
+    $p->prepare('DELETE FROM wt_loccov WHERE loc=?')->execute(['u' . $id]);
+    $p->prepare('DELETE FROM wt_locs WHERE id=?')->execute([$id]);
+  } else fail('Bad request.');
+  out(['ok' => true]);
+
+case 'vid_add':
+  if (!$isPost) fail('Bad request.', 405);
+  $u = need('vendor'); $v = myVendor($u); limit('vid', 60, 3600);
+  $url = vidUrl($b['url'] ?? ''); $loc = locKey($b['loc'] ?? '');
+  if ($url === '') fail('Please paste a YouTube or Facebook video link (it starts with https://).');
+  if ($loc === '') fail('Please pick where it was shot.');
+  $st = db()->prepare('SELECT COUNT(*) FROM wt_locvids WHERE vendor_id=?'); $st->execute([$v['id']]);
+  if ((int)$st->fetchColumn() >= MAX_VIDS) fail('You can add up to ' . MAX_VIDS . ' videos. Delete one to add another.');
+  db()->prepare('INSERT INTO wt_locvids (vendor_id,loc,url,title,created) VALUES (?,?,?,?,?)')->execute([$v['id'], $loc, $url, s($b['title'] ?? '', 80), time()]);
+  out(['ok' => true]);
+
+case 'vid_delete':
+  if (!$isPost) fail('Bad request.', 405);
+  $u = me(); if (!$u) fail('Please log in first.', 401);
+  if ($u['role'] === 'admin') db()->prepare('DELETE FROM wt_locvids WHERE id=?')->execute([(int)($b['id'] ?? 0)]);
+  elseif ($u['role'] === 'vendor') { $v = myVendor($u); db()->prepare('DELETE FROM wt_locvids WHERE id=? AND vendor_id=?')->execute([(int)($b['id'] ?? 0), $v['id']]); }
+  else fail('Not allowed.', 403);
+  out(['ok' => true]);
+
+case 'admin_loccov':
+  // The admin sets a location's cover: upload a photo, use a vendor photo (photo id), or go back to the automatic cover.
+  if (!$isPost) fail('Bad request.', 405);
+  need('admin'); $loc = locKey($b['loc'] ?? ''); if ($loc === '') fail('Location not found.', 404);
+  $p = db(); $st = $p->prepare('SELECT file FROM wt_loccov WHERE loc=?'); $st->execute([$loc]); $old = (string)$st->fetchColumn();
+  $file = '';
+  if (!empty($_FILES['photo'])) $file = saveImage($_FILES['photo'], 0, 1600);
+  elseif (!empty($b['photo'])) { $st = $p->prepare('SELECT file FROM wt_photos WHERE id=?'); $st->execute([(int)$b['photo']]); $file = (string)$st->fetchColumn(); if ($file === '') fail('Photo not found.', 404); }
+  if (array_key_exists('ok', $b) && empty($_FILES['photo']) && empty($b['photo'])) {
+    // Only the permission switch or the credit changed.
+    $p->prepare('UPDATE wt_loccov SET ok=?, credit=? WHERE loc=?')->execute([empty($b['ok']) ? 0 : 1, s($b['credit'] ?? '', 160), $loc]);
+    out(['ok' => true]);
+  }
+  $p->prepare('DELETE FROM wt_loccov WHERE loc=?')->execute([$loc]);
+  // An uploaded photo from another photographer waits for the admin to confirm permission (ok=0) unless they tick it now.
+  if ($file !== '') $p->prepare('INSERT INTO wt_loccov (loc,file,created,credit,ok) VALUES (?,?,?,?,?)')->execute([$loc, $file, time(), s($b['credit'] ?? '', 160), !empty($_FILES['photo']) ? (empty($b['ok']) ? 0 : 1) : 1]);
+  if ($old !== '' && strpos($old, 'v0/') === 0 && $old !== $file) { $q = upDir() . '/' . $old; if (preg_match('~^v0/[a-f0-9]{20}\.jpg$~', $old) && is_file($q)) @unlink($q); }
   out(['ok' => true]);
 
 case 'photo_move':
