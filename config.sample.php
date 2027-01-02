@@ -15,4 +15,7 @@ return [
   'secure_cookie' => true,
   // Bank account shown to couples who want more than 50 invitation links. Leave '' to keep paid lists closed.
   'bank_details'  => '',
+  // Test site only: write every email to this file instead of sending it, so real vendors and couples get nothing.
+  // 'mail_log'   => '/home/wedtrust/wedtrust-test/mail.log',
+  // If you can't get the admin login code: 'admin_2fa' => false,
 ];

@@ -1,5 +1,7 @@
 # Putting a change live (cPanel)
 
+For a big change like the new look, try it on test.wedtrust.lk first: see `docs/TEST-SITE.md`.
+
 0. Take a backup first: cPanel → Backup → download a Home Directory backup and the MySQL database backup. It takes a few minutes and lets you put everything back exactly.
 1. Merge the pull request on GitHub (Jay does this after checking).
 2. cPanel → Git Version Control → `wedtrust` → Manage → Pull or Deploy.

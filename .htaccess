@@ -1,7 +1,9 @@
 RewriteEngine On
-RewriteCond %{HTTPS} !=on [OR]
-RewriteCond %{HTTP_HOST} ^www\. [NC]
-RewriteRule ^ https://wedtrust.lk%{REQUEST_URI} [L,R=301]
+# www goes to the plain address, and http goes to https, on the same site (so test.wedtrust.lk stays on test)
+RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
+RewriteRule ^ https://%1%{REQUEST_URI} [L,R=301]
+RewriteCond %{HTTPS} !=on
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
 # Clean page addresses (page.php serves index.html with that page's title and share preview)
 RewriteRule ^vendor/([0-9]+)(-[^/]*)?/?$ page.php?v=$1 [L,QSA]
