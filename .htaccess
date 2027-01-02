@@ -1,4 +1,13 @@
 RewriteEngine On
+
+# Never serve hidden files (.env, .user.ini, .git, .htaccess, .cpanel.yml), server settings (php.ini),
+# notes for the team (docs/, *.md) or data files. Done with RewriteRule because it works on LiteSpeed and Apache.
+# .well-known stays open, because the SSL certificate check needs it.
+RewriteCond %{REQUEST_URI} !^/\.well-known/
+RewriteRule (^|/)\. - [F]
+RewriteRule ^docs(/|$) - [F,NC]
+RewriteRule \.(md|ini|yml|yaml|sqlite|sqlite3|db|sql|log|bak|old|orig|env|lock)$ - [F,NC]
+RewriteRule ^(config\.sample\.php|wedtrust_config\.php|config\.php)$ - [F,NC]
 # www goes to the plain address, and http goes to https, on the same site (so test.wedtrust.lk stays on test)
 RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
 RewriteRule ^ https://%1%{REQUEST_URI} [L,R=301]

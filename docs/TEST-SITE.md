@@ -42,12 +42,17 @@ The test site uses a copy of your data, sends no emails to anyone and is locked 
 File Manager → `public_html/uploads` → **Copy** → to `wedtrust-test/site/uploads`. The test site now shows the same vendor photos.
 
 ## 7. Lock the test site with a password
-cPanel → **Directory Privacy** → choose the **`wedtrust-test`** folder (the one above `site`) → tick **Password protect** → give it a name → create a user and password. The lock covers `site` too, so only people with the password can open it and Google can't index it.
+1. First press **Update from Remote** once (Git Version Control → wedtrust-test → Manage → Pull or Deploy), so the site has the newest files.
+2. cPanel → **Directory Privacy** → the **`wedtrust-test/site`** folder → tick **Password protect** → give it a name → create a user and password → Save.
+3. Open https://test.wedtrust.lk in a private window. It must ask for the password. If it opens without one, don't use the test site or share its link.
 
-Lock the `wedtrust-test` folder, not `site`. Locking `site` writes the password lines into the site's own `.htaccess`, which then blocks **Update from Remote** when the site files change. If you already locked `site`: Directory Privacy → `site` → untick Password protect → Save, then lock `wedtrust-test` instead.
+(On this server a lock on the parent `wedtrust-test` folder does not protect `site`, so the lock goes on `site`.)
 
 ## Updating the test site later
-Git Version Control → wedtrust-test → Manage → Pull or Deploy → **Update from Remote** only.
+The lock adds a few lines to `site/.htaccess`, so Update from Remote can refuse to run when that file changed on GitHub. Then:
+1. Directory Privacy → `wedtrust-test/site` → untick Password protect → Save.
+2. Git Version Control → wedtrust-test → Manage → Pull or Deploy → **Update from Remote** (never Deploy).
+3. Directory Privacy → `wedtrust-test/site` → tick Password protect again (same user and password) → Save, and check it asks for the password.
 
 ## 8. Check on test.wedtrust.lk (phone and computer)
 1. Home page and the cover slideshow.
