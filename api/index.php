@@ -83,6 +83,11 @@ function migrate(PDO $p): void {
       try { $p->prepare('INSERT INTO wt_home (file,created) VALUES (?,?)')->execute([$f . '.jpg', time() + $k]); } catch (Throwable $x) {}
     }
   }
+  // Paid cover slots: when a home slideshow photo stops showing (0 = no end) and a note for the admin (who paid, how much).
+  foreach (['ends' => 'INT NOT NULL DEFAULT 0', 'note' => "VARCHAR(120) NOT NULL DEFAULT ''"] as $col => $type) {
+    try { $p->query("SELECT $col FROM wt_home LIMIT 1"); }
+    catch (Throwable $e) { $p->exec("ALTER TABLE wt_home ADD COLUMN $col $type"); }
+  }
   // Site stats: daily counts only (no names, emails or IP addresses). One row per day + event + page + vendor + source.
   $p->exec("CREATE TABLE IF NOT EXISTS wt_events (day VARCHAR(10) NOT NULL, ev VARCHAR(20) NOT NULL, page VARCHAR(20) NOT NULL DEFAULT '',
     vid INT NOT NULL DEFAULT 0, src VARCHAR(40) NOT NULL DEFAULT '', n INT NOT NULL DEFAULT 0)$tail");
@@ -226,11 +231,13 @@ function bump(string $ev, string $page = '', int $vid = 0, string $src = ''): vo
   } catch (Throwable $e) { error_log('WedTrust stats: ' . $e->getMessage()); }
 }
 function sums(string $sql, array $args): array { $st = db()->prepare($sql); $st->execute($args); return $st->fetchAll(); }
-const TRACK_EVENTS = ['view', 'wa', 'web', 'share', 'pop', 'popc'];
+const TRACK_EVENTS = ['view', 'wa', 'web', 'share', 'pop', 'popc', 'cov', 'covc']; // cov = a vendor's photo shown in the home cover slideshow, covc = a tap on it
 const POPUP_IDS = ['join', 'review', 'tools', 'season', 'ads', 'fb'];
 const TRACK_PAGES = ['home','planner','vendors','vendor','review','join','protect','book','track','ext','dashboard','legal','account','admin','locations','invitations','invite','guests'];
 const MAX_HOME = 12;
-function homeUrls(): array { return array_map(fn($f) => upUrl() . '/' . $f, db()->query('SELECT file FROM wt_home ORDER BY created, file')->fetchAll(PDO::FETCH_COLUMN)); }
+function homeUrls(): array { $st = db()->prepare('SELECT file FROM wt_home WHERE ends=0 OR ends>? ORDER BY created, file'); $st->execute([time()]); return array_map(fn($f) => upUrl() . '/' . $f, $st->fetchAll(PDO::FETCH_COLUMN)); }
+/* All cover slots, live and ended, for the admin page. */
+function homeSlots(): array { $out = []; foreach (db()->query('SELECT file, created, ends, note FROM wt_home ORDER BY created, file')->fetchAll() as $r) { $r['url'] = upUrl() . '/' . $r['file']; unset($r['file']); $out[] = $r; } return $out; }
 function dropPhotoFile(string $file): void { db()->prepare('DELETE FROM wt_home WHERE file=?')->execute([$file]); $p = upDir() . '/' . $file; if (preg_match('~^v\d+/[a-f0-9]{20}\.jpg$~', $file) && is_file($p)) @unlink($p); }
 
 /* ===== Digital invitations =====
@@ -463,6 +470,27 @@ case 'login':
   if (!$u || !password_verify((string)($b['password'] ?? ''), $u['pass'])) fail('Email or password is wrong.', 401);
   if (!(int)$u['verified']) fail('Please confirm your email first. Check your inbox (and spam folder) for the link.', 403);
   if (password_needs_rehash($u['pass'], PASSWORD_DEFAULT)) db()->prepare('UPDATE wt_users SET pass=? WHERE id=?')->execute([password_hash((string)$b['password'], PASSWORD_DEFAULT), $u['id']]);
+  // Admin accounts need a second step: a 6-digit code sent to their email. Turn off with 'admin_2fa' => false in the server settings.
+  if ($u['role'] === 'admin' && ($CFG['admin_2fa'] ?? true)) {
+    $code = (string)random_int(100000, 999999);
+    if (!mailto($u['email'], 'Your WedTrust admin login code', "Your WedTrust.lk admin login code is $code\n\nIt works for 10 minutes. If you did not try to log in, change your password.")) fail('Could not send the login code. Please try again.', 500);
+    session_regenerate_id(true); unset($_SESSION['uid']);
+    $_SESSION['pend'] = ['uid' => (int)$u['id'], 'h' => hash('sha256', $code), 'exp' => time() + 600, 'tries' => 0];
+    out(['ok' => true, 'code' => true, 'message' => 'We emailed a 6-digit code to ' . $u['email'] . '. Enter it to finish logging in.']);
+  }
+  session_regenerate_id(true); $_SESSION['uid'] = (int)$u['id'];
+  out(['ok' => true, 'user' => ['name' => $u['name'], 'email' => $u['email'], 'role' => $u['role']]]);
+
+case 'login_code':
+  if (!$isPost) fail('Bad request.', 405);
+  limit('login_code', 10);
+  $pd = $_SESSION['pend'] ?? null;
+  if (!$pd || $pd['exp'] < time() || $pd['tries'] >= 5) { unset($_SESSION['pend']); fail('This code has expired. Please log in again.', 401); }
+  $code = preg_replace('/\D/', '', (string)($b['code'] ?? ''));
+  if (!hash_equals($pd['h'], hash('sha256', $code))) { $_SESSION['pend']['tries']++; fail('That code is not right. Check the latest email and try again.', 401); }
+  unset($_SESSION['pend']);
+  $st = db()->prepare('SELECT * FROM wt_users WHERE id=?'); $st->execute([$pd['uid']]); $u = $st->fetch();
+  if (!$u) fail('Please log in again.', 401);
   session_regenerate_id(true); $_SESSION['uid'] = (int)$u['id'];
   out(['ok' => true, 'user' => ['name' => $u['name'], 'email' => $u['email'], 'role' => $u['role']]]);
 
@@ -540,7 +568,7 @@ case 'admin':
     'popups' => sums("SELECT page, ev, SUM(n) c FROM wt_events WHERE day>=? AND ev IN ('pop','popc') GROUP BY page, ev", $since),
     'vendors' => sums('SELECT vid, ev, SUM(n) c FROM wt_events WHERE day>=? AND vid>0 GROUP BY vid, ev', $since),
   ];
-  out(['stats' => $stats, 'locsug' => $ls, 'vendors' => $vs, 'reviews' => $rs, 'users' => $n, 'photos' => photosOf(array_column($vs, 'id')), 'ext' => extOf(array_column($vs, 'id'), false), 'ads' => adsOf(null)]);
+  out(['stats' => $stats, 'locsug' => $ls, 'vendors' => $vs, 'reviews' => $rs, 'users' => $n, 'photos' => photosOf(array_column($vs, 'id')), 'ext' => extOf(array_column($vs, 'id'), false), 'ads' => adsOf(null), 'home' => homeSlots()]);
 
 case 'admin_vendor':
   if (!$isPost) fail('Bad request.', 405);
@@ -635,9 +663,10 @@ case 'admin_home':
   if (!empty($b['on'])) {
     $st = $p->prepare("SELECT (SELECT COUNT(*) FROM wt_photos ph JOIN wt_vendors v ON v.id=ph.vendor_id WHERE ph.file=? AND v.status='approved') + (SELECT COUNT(*) FROM wt_vendors WHERE cover=? AND status='approved')");
     $st->execute([$m[0], $m[0]]); if (!(int)$st->fetchColumn()) fail('Photo not found.', 404);
-    $live = (int)$p->query("SELECT COUNT(*) FROM wt_home h WHERE EXISTS (SELECT 1 FROM wt_photos ph JOIN wt_vendors v ON v.id=ph.vendor_id WHERE ph.file=h.file AND v.status='approved') OR EXISTS (SELECT 1 FROM wt_vendors v WHERE v.cover=h.file AND v.status='approved')")->fetchColumn();
+    $live = (int)$p->query("SELECT COUNT(*) FROM wt_home h WHERE (h.ends=0 OR h.ends>" . time() . ") AND (EXISTS (SELECT 1 FROM wt_photos ph JOIN wt_vendors v ON v.id=ph.vendor_id WHERE ph.file=h.file AND v.status='approved') OR EXISTS (SELECT 1 FROM wt_vendors v WHERE v.cover=h.file AND v.status='approved'))")->fetchColumn();
     if ($live >= MAX_HOME) fail('The home slideshow can hold ' . MAX_HOME . ' photos. Take one out first.');
-    $p->prepare('INSERT INTO wt_home (file,created) VALUES (?,?)')->execute([$m[0], time()]);
+    $days = max(0, min(366, (int)($b['days'] ?? 0)));
+    $p->prepare('INSERT INTO wt_home (file,created,ends,note) VALUES (?,?,?,?)')->execute([$m[0], time(), $days ? time() + $days * 86400 : 0, s($b['note'] ?? '', 120)]);
   }
   out(['ok' => true]);
 
@@ -649,6 +678,15 @@ case 'photo_save':
   db()->prepare('UPDATE wt_photos SET title=?, caption=?, stage=? WHERE id=? AND vendor_id=?')
     ->execute([s($b['title'] ?? '', 80), s($b['caption'] ?? '', 200), $stage, (int)($b['id'] ?? 0), $v['id']]);
   out(['ok' => true, 'message' => 'Saved.']);
+
+case 'admin_photo':
+  // The admin sets the part of the wedding day for any vendor's album photo.
+  if (!$isPost) fail('Bad request.', 405);
+  need('admin');
+  $stage = (string)($b['stage'] ?? '');
+  if (!in_array($stage, STAGES, true)) fail('Unknown part of the day.');
+  db()->prepare('UPDATE wt_photos SET stage=? WHERE id=?')->execute([$stage, (int)($b['id'] ?? 0)]);
+  out(['ok' => true]);
 
 case 'photo_move':
   if (!$isPost) fail('Bad request.', 405);

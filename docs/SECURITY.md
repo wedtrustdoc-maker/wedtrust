@@ -20,6 +20,7 @@ What was checked in `api/index.php`, `index.html`, `page.php`, `i.php` and `.hta
 - **Sensitive file types blocked** (`.htaccess`): database, log, backup and settings files are refused even if one is copied into `public_html` by mistake.
 - **Session cookie marked Secure** whenever the site runs on https, even if `secure_cookie` is missing from the server settings.
 - The new photo stage value is checked against a fixed list (`STAGES`) before it is saved.
+- **2-step admin login:** admin accounts get a 6-digit code by email after the password, valid 10 minutes with 5 tries, rate limited. It can be turned off in the server settings if email fails.
 
 ## Suggested next (not done here)
 

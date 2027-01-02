@@ -87,6 +87,12 @@ confirmation links from there. Register `admin@x.lk` to get the admin page. Dele
 - Vendor names can be in Sinhala; keep UTF-8 everywhere.
 - Keep the look in `theme.css`: burgundy `#560e1b`, gold `#c9a24d` / `#8a6526`, paper `#f8f2e8` with `img/paper.webp`, Abhaya Libre headings (a Sri Lankan typeface with Sinhala), Pinyon Script for small hand-lettered touches, Jost body text, square 4 px corners, no colour gradients. Invitation designs (`invite.css`, `i.php`) keep their own Cormorant fonts.
 
+## Admin: cover slots, photo stages, 2-step login
+
+- **Cover slots:** `wt_home` has `ends` (0 = no end) and `note`. On the admin page, "Home cover slideshow" sets how long new covers run (7 to 90 days or no end) and a note such as who paid. `homeUrls()` leaves out ended covers, so they stop showing by themselves. Cover views and taps are counted per vendor as the `cov` and `covc` events and shown in the admin stats table.
+- **Photo stages:** the admin can set the part of the day on any vendor photo (`admin_photo`).
+- **2-step admin login:** an admin log in emails a 6-digit code (10 minutes, 5 tries); `login_code` finishes it. If email stops working and Jay is locked out, add `'admin_2fa' => false` to the server settings file to turn it off.
+
 ## The poruwa-to-homecoming journey (home page)
 
 - The stages are listed in `content.js` (`WT.stages`) and, for saving, in `STAGES` in `api/index.php`. To add or rename a stage, change both lists with the same key.
