@@ -15,7 +15,7 @@ const DIS = ['Ampara','Anuradhapura','Badulla','Batticaloa','Colombo','Galle','G
 
 session_name('wtsid');
 session_set_cookie_params([
-  'lifetime' => 60 * 60 * 24 * 30, 'path' => '/', 'secure' => !empty($CFG['secure_cookie']),
+  'lifetime' => 60 * 60 * 24 * 30, 'path' => '/', 'secure' => !empty($CFG['secure_cookie']) || (($_SERVER['HTTPS'] ?? '') === 'on'),
   'httponly' => true, 'samesite' => 'Lax',
 ]);
 session_start();
