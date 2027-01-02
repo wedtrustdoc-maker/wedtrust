@@ -58,6 +58,9 @@ function migrate(PDO $p): void {
     try { $p->query("SELECT $col FROM wt_vendors LIMIT 1"); }
     catch (Throwable $e) { $p->exec("ALTER TABLE wt_vendors ADD COLUMN $col $type"); }
   }
+  // Part of the wedding day for an album photo (see STAGES). Empty means not set.
+  try { $p->query('SELECT stage FROM wt_photos LIMIT 1'); }
+  catch (Throwable $e) { $p->exec("ALTER TABLE wt_photos ADD COLUMN stage VARCHAR(20) NOT NULL DEFAULT ''"); }
   $p->exec("CREATE TABLE IF NOT EXISTS wt_ext (id $id, vendor_id $ref NOT NULL, name VARCHAR(60) NOT NULL, rec TINYINT NOT NULL DEFAULT 0,
     body TEXT NOT NULL, url VARCHAR(300) NOT NULL, rdate VARCHAR(20) NOT NULL DEFAULT '', status VARCHAR(10) NOT NULL DEFAULT 'pending', created INT NOT NULL)$tail");
   $p->exec("CREATE TABLE IF NOT EXISTS wt_locsug (id $id, loc VARCHAR(120) NOT NULL, what VARCHAR(40) NOT NULL, body TEXT NOT NULL,
@@ -130,6 +133,8 @@ function vendorFields(array $b): array {
 }
 
 const MAX_PHOTOS = 12;
+// Parts of the wedding day a vendor can tag an album photo with. Keep in step with stages in content.js.
+const STAGES = ['', 'preshoot', 'setting', 'poruwa', 'wedding', 'homecoming'];
 function upDir(): string { global $CFG; return rtrim($CFG['upload_dir'] ?? (dirname(__DIR__) . '/uploads'), '/'); }
 function upUrl(): string { global $CFG; return rtrim($CFG['upload_url'] ?? '/uploads', '/'); }
 function myVendor(array $u): array {
@@ -139,7 +144,7 @@ function myVendor(array $u): array {
 function photosOf(array $vendorIds): array {
   if (!$vendorIds) return [];
   $in = implode(',', array_fill(0, count($vendorIds), '?'));
-  $st = db()->prepare("SELECT id,vendor_id,file,title,caption,pos FROM wt_photos WHERE vendor_id IN ($in) ORDER BY vendor_id,pos,id");
+  $st = db()->prepare("SELECT id,vendor_id,file,title,caption,pos,stage FROM wt_photos WHERE vendor_id IN ($in) ORDER BY vendor_id,pos,id");
   $st->execute(array_values($vendorIds)); $out = [];
   foreach ($st->fetchAll() as $r) { $r['url'] = upUrl() . '/' . $r['file']; unset($r['file']); $out[] = $r; }
   return $out;
@@ -639,8 +644,10 @@ case 'admin_home':
 case 'photo_save':
   if (!$isPost) fail('Bad request.', 405);
   $u = need('vendor'); $v = myVendor($u);
-  db()->prepare('UPDATE wt_photos SET title=?, caption=? WHERE id=? AND vendor_id=?')
-    ->execute([s($b['title'] ?? '', 80), s($b['caption'] ?? '', 200), (int)($b['id'] ?? 0), $v['id']]);
+  $stage = (string)($b['stage'] ?? '');
+  if (!in_array($stage, STAGES, true)) $stage = '';
+  db()->prepare('UPDATE wt_photos SET title=?, caption=?, stage=? WHERE id=? AND vendor_id=?')
+    ->execute([s($b['title'] ?? '', 80), s($b['caption'] ?? '', 200), $stage, (int)($b['id'] ?? 0), $v['id']]);
   out(['ok' => true, 'message' => 'Saved.']);
 
 case 'photo_move':

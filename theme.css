@@ -1,0 +1,88 @@
+/* =========================================================
+   WedTrust.lk look, January 2027: "wedding stationery"
+   Loaded after the styles inside index.html, so rules here win.
+   To change the look, change the colours in the two :root blocks
+   and the fonts in --serif / --script. Words live in content.js.
+   ========================================================= */
+
+/* Light colours (default) */
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){
+  --bg:#f8f2e8;--surface:#fffdf8;--ink:#2b1d1a;--mute:#6b5650;--line:#e2d3bf;
+  --green:#560e1b;--gold:#8a6526;--gold2:#c9a24d;--goldbg:#f1e7d8;--rose:#560e1b;--blush:#f1e7d8;
+  --navy:#560e1b;--onnavy:#fbf5ea;--btn:#560e1b;--onbtn:#fbf5ea;--ok:#2f5a44;--bad:#a63a2b;
+  --paper:url(/img/paper.webp)}}
+:root[data-theme="light"]{
+  --bg:#f8f2e8;--surface:#fffdf8;--ink:#2b1d1a;--mute:#6b5650;--line:#e2d3bf;
+  --green:#560e1b;--gold:#8a6526;--gold2:#c9a24d;--goldbg:#f1e7d8;--rose:#560e1b;--blush:#f1e7d8;
+  --navy:#560e1b;--onnavy:#fbf5ea;--btn:#560e1b;--onbtn:#fbf5ea;--ok:#2f5a44;--bad:#a63a2b;
+  --paper:url(/img/paper.webp)}
+/* Dark mode keeps the colours set in index.html, with no paper grain */
+:root{--serif:"Abhaya Libre","Noto Serif Sinhala",Georgia,serif;--script:"Pinyon Script",cursive;--paper:none;--rad:4px}
+
+body{background-color:var(--bg);background-image:var(--paper)}
+h1,h2,h3,.sec,.big,.cat-h b,.fee,.proof b,.chipf b,.vc b,.ms3 b,.q,.cov figcaption b,.vp-logo,.idx .tile,.stats b{font-family:var(--serif)}
+h2,.sec{font-weight:500;letter-spacing:0}
+.wt-script{display:block;font-family:var(--script);font-weight:400;color:var(--gold);line-height:1.05;letter-spacing:0;text-transform:none}
+
+/* header: quiet, printed */
+.top{border-bottom:1px solid var(--line)}
+.brand h1{font-weight:600;letter-spacing:0}
+.nav a{border-radius:0;padding:8px 10px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);border-bottom:1px solid transparent}
+.nav a:hover{color:var(--green)}
+.nav a.on{background:none;color:var(--green);border-bottom:1px solid var(--green)}
+
+/* buttons and chips: square, engraved */
+.go,.go.alt{border-radius:var(--rad);font-size:13px;letter-spacing:.12em;text-transform:uppercase;font-weight:500;padding:13px 22px}
+.chip{border-radius:var(--rad)}
+.in,input[type=number],select.in{border-radius:var(--rad)}
+.hero2 .sr{border-radius:var(--rad);box-shadow:none}
+.tag,.vc .tg{border-radius:var(--rad);text-transform:uppercase;letter-spacing:.1em;font-size:10.5px}
+
+/* cards: place-card frame instead of soft app cards */
+.panel{border-radius:var(--rad);box-shadow:0 18px 40px -30px rgba(60,30,20,.35);outline:1px solid var(--line);outline-offset:-9px}
+.v,.vb,.vp-hero,.steps div,.stats div{border-radius:var(--rad)}
+.cov,.cta,.band,.pt,.banner,.band .stage,.pl .sp,.pl .fr:before,.mos img{border-radius:var(--rad)}
+.mos .m1{border-radius:999px 999px var(--rad) var(--rad)}
+
+/* no colour washes */
+.bar i{background:var(--green)}
+.q{background:none}
+.prot{background:var(--goldbg)}
+.stage{background:var(--goldbg)}
+.band .stage{background:#4a0c17}
+.orn:before,.orn:after{background:var(--gold2)}
+
+/* hero */
+.hero2 .ht{font-family:var(--serif);font-weight:500;letter-spacing:-.01em}
+.hero2 .ht .wt-script{font-size:.62em;margin-bottom:.08em}
+.hero2 .sin{display:block;margin:14px 0 0;font-family:var(--serif);font-size:clamp(19px,1.8vw,22px);color:var(--mute)}
+
+/* trust line under the hero */
+.trustbar{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 34px;margin:clamp(28px,4vw,44px) 0 0;padding:16px 10px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:13px;letter-spacing:.06em;color:var(--ink);text-align:center}
+.trustbar span{display:flex;align-items:center;gap:10px}
+.trustbar span:before{content:"";width:5px;height:5px;border-radius:50%;background:var(--gold2)}
+
+/* journey: from the poruwa to the homecoming */
+.jr{margin-top:clamp(64px,10vw,120px);text-align:center}
+.jr .k{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--gold)}
+.jr h3{margin:10px 0 8px;font-size:clamp(34px,4.6vw,56px);line-height:1.05}
+.jr h3 em{font-family:var(--script);font-style:normal;font-weight:400;color:var(--gold)}
+.jr p.s{margin:0 auto;max-width:36em;color:var(--mute)}
+.jr ol{list-style:none;margin:clamp(30px,4vw,50px) 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:22px;position:relative}
+.jr ol:before{content:"";position:absolute;left:8%;right:8%;top:17px;border-top:1px dashed var(--gold2)}
+.jr li{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;min-width:0}
+.jr .n{width:34px;height:34px;border-radius:50%;background:var(--green);color:var(--onbtn);display:grid;place-items:center;font:500 15px var(--serif);position:relative}
+.jr .nm{font-family:var(--script);font-size:30px;line-height:1.1;color:var(--ink)}
+.jr .fr{display:block;width:100%;aspect-ratio:3/4;border-radius:999px 999px var(--rad) var(--rad);overflow:hidden;background:var(--surface);border:5px solid var(--surface);box-shadow:0 14px 30px -18px rgba(60,30,20,.45)}
+.jr .fr img{width:100%;height:100%;object-fit:cover;display:block}
+.jr .fr.empty{border:1px dashed var(--gold2);display:grid;place-items:center;padding:18px;color:var(--mute);font-size:14px;line-height:1.35;box-shadow:none}
+.jr .by{font-size:12px;color:var(--mute)}.jr .by a{color:inherit}
+.jr .cs{display:flex;flex-direction:column;gap:2px;width:100%;padding-top:10px;border-top:1px solid var(--line)}
+.jr .cs button{font:inherit;font-size:15px;background:none;border:0;padding:4px;cursor:pointer;color:var(--ink)}
+.jr .cs button:hover{color:var(--green);text-decoration:underline}
+.jr .cs small{color:var(--mute);font-size:12px}
+@media (max-width:860px){.jr ol{grid-template-columns:repeat(2,minmax(0,1fr))}.jr ol:before{display:none}}
+@media (max-width:480px){.jr ol{grid-template-columns:1fr;max-width:300px;margin-inline:auto}}
+
+/* footer */
+.ft{border-top:1px solid var(--line)}
