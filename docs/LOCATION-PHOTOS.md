@@ -9,8 +9,11 @@ Photos from other photographers are **not** kept in this repository (it is publi
 | Location | Photographer / studio | Where it was found | Status |
 |---|---|---|---|
 | Galle Face Hotel | Amarante Lifestyle (Anu and Adrian Dharmaratne), named as the wedding's photographers on the page | https://weddingsutra.com/real-weddings/destination-weddings/dilara-and-kavinga-galle-face-hotel-colombo/ (the hotel at night photo) | Ask |
+| Taj Bentota Resort & Spa | Weddings by Shooting Stars (watermark on the photo) | https://weddingsutra.com/real-weddings/featured-weddings/srishti-and-jonan-taj-bentota-resort-spa-sri-lanka/ (bride on the sea-view balcony) | Ask |
+| Grand Hotel (Nuwara Eliya) | The Grand Hotel's own wedding page (ask the hotel) | https://www.thegrandhotelnuwaraeliya.com/weddings/out-door-wedding/ (garden wedding set-up) | Ask |
+| Worx | PreShoot Locations LK (Facebook page; photographer watermark on the photo) | https://www.facebook.com/preshootlocationslk/ (post of May 1, 2025) | Found, needs a bigger copy |
 
-Most Sri Lankan pre-shoot and wedding photos are on photographers' Facebook and Instagram pages, which need a sign-in, so a web search finds few. The quickest way to fill the rest: ask the photographers you know for one photo per location, or ask vendors to tag their album photos (the dashboard asks "Where was this shot?" after each upload).
+Most Sri Lankan pre-shoot and wedding photos are on photographers' Facebook and Instagram pages. Signed out, Facebook shows only a page's newest post and no photo pages. The Facebook page "PreShoot Locations LK" posts one location at a time with photographers' photos, and is a good place to look when signed in. The quickest way to fill the rest: ask the photographers you know for one photo per location, or ask vendors to tag their album photos (the dashboard asks "Where was this shot?" after each upload).
 
 ## Free-licence covers already in the site (Wikimedia Commons)
 
@@ -33,7 +36,7 @@ Most Sri Lankan pre-shoot and wedding photos are on photographers' Facebook and 
 
 These were resized and cropped for the site. The credit shows under each cover.
 
-## Locations with no photo yet (60)
+## Locations with no photo yet (58: Taj Bentota and Grand Hotel now have wedding photos to ask for)
 
 - Maniumpathy
 - 55tg Boutique Suites
