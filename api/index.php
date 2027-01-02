@@ -54,7 +54,7 @@ function migrate(PDO $p): void {
     body TEXT NOT NULL, reply TEXT NULL, created INT NOT NULL, UNIQUE (vendor_id, user_id))$tail");
   $p->exec("CREATE TABLE IF NOT EXISTS wt_photos (id $id, vendor_id $ref NOT NULL, file VARCHAR(120) NOT NULL,
     title VARCHAR(80) NOT NULL DEFAULT '', caption VARCHAR(200) NOT NULL DEFAULT '', pos INT NOT NULL DEFAULT 0, created INT NOT NULL)$tail");
-  foreach (['logo' => "VARCHAR(120) NOT NULL DEFAULT ''", 'cover' => "VARCHAR(120) NOT NULL DEFAULT ''", 'fbok' => 'TINYINT NOT NULL DEFAULT 0'] as $col => $type) {
+  foreach (['logo' => "VARCHAR(120) NOT NULL DEFAULT ''", 'cover' => "VARCHAR(120) NOT NULL DEFAULT ''", 'fbok' => 'TINYINT NOT NULL DEFAULT 0', 'packages' => "VARCHAR(1500) NOT NULL DEFAULT ''"] as $col => $type) {
     try { $p->query("SELECT $col FROM wt_vendors LIMIT 1"); }
     catch (Throwable $e) { $p->exec("ALTER TABLE wt_vendors ADD COLUMN $col $type"); }
   }
@@ -135,6 +135,17 @@ function mailto(string $to, string $subj, string $text): bool {
 function sendVerify(string $email, string $name, string $tok): void {
   mailto($email, 'Confirm your WedTrust.lk email', "Hi $name,\n\nPlease confirm your email to finish creating your WedTrust.lk account:\n\n" . site() . "/api/?a=verify&t=$tok\n\nIf you did not sign up, ignore this email.\n\nWedTrust.lk");
 }
+// Packages: up to 6 lines of "Name | Price | What's included". Stored as the same lines, cleaned.
+function packLines(string $t): string {
+  $o = [];
+  foreach (preg_split('/\r?\n/', $t) as $ln) {
+    $p = array_map('trim', explode('|', $ln)); if ($p[0] === '') continue;
+    $name = s(str_replace('|', '', $p[0]), 60); $price = isset($p[1]) ? max(0, min(100000000, (int)preg_replace('/\D/', '', $p[1]))) : 0;
+    $inc = isset($p[2]) ? s(str_replace('|', '', implode(', ', array_slice($p, 2))), 160) : '';
+    $o[] = $name . ' | ' . ($price ?: '') . ' | ' . $inc; if (count($o) >= 6) break;
+  }
+  return implode("\n", $o);
+}
 function vendorFields(array $b): array {
   $f = [
     'name' => s($b['business'] ?? '', 80), 'category' => (string)($b['category'] ?? ''), 'district' => (string)($b['district'] ?? ''),
@@ -143,6 +154,7 @@ function vendorFields(array $b): array {
     'styles' => implode(',', array_slice(array_filter(array_map(function ($t) { return s(preg_replace('/[^\p{L}\p{N} \-]/u', '', $t), 30); }, explode(',', (string)($b['styles'] ?? '')))), 0, 8)),
     'about' => mb_substr(trim((string)($b['about'] ?? '')), 0, 1200),
     'fb' => s($b['fb'] ?? '', 255),
+    'packages' => packLines((string)($b['packages'] ?? '')),
   ];
   if (mb_strlen($f['name']) < 2) fail('Please enter your business name.');
   if (!in_array($f['category'], CATS, true)) fail('Please choose a category.');
@@ -266,7 +278,7 @@ function bump(string $ev, string $page = '', int $vid = 0, string $src = ''): vo
   } catch (Throwable $e) { error_log('WedTrust stats: ' . $e->getMessage()); }
 }
 function sums(string $sql, array $args): array { $st = db()->prepare($sql); $st->execute($args); return $st->fetchAll(); }
-const TRACK_EVENTS = ['view', 'wa', 'web', 'share', 'pop', 'popc', 'cov', 'covc']; // cov = a vendor's photo shown in the home cover slideshow, covc = a tap on it
+const TRACK_EVENTS = ['view', 'wa', 'call', 'web', 'share', 'pop', 'popc', 'cov', 'covc']; // cov = a vendor's photo shown in the home cover slideshow, covc = a tap on it
 const POPUP_IDS = ['join', 'review', 'tools', 'season', 'ads', 'fb'];
 const TRACK_PAGES = ['home','planner','vendors','vendor','review','join','protect','book','track','ext','dashboard','legal','account','admin','locations','invitations','invite','guests'];
 const MAX_HOME = 12;
@@ -447,7 +459,7 @@ case 'admin_slip':
 
 case 'vendors':
   $p = db();
-  $vs = array_map('brandUrls', $p->query("SELECT id,name,category,district,price,whatsapp,styles,about,fb,logo,cover FROM wt_vendors WHERE status='approved' ORDER BY id")->fetchAll());
+  $vs = array_map('brandUrls', $p->query("SELECT id,name,category,district,price,whatsapp,styles,about,fb,logo,cover,packages FROM wt_vendors WHERE status='approved' ORDER BY id")->fetchAll());
   $rs = $p->query("SELECT r.id,r.vendor_id,r.rating,r.s1,r.s2,r.s3,r.s4,r.body,r.reply,r.created,u.name FROM wt_reviews r JOIN wt_users u ON u.id=r.user_id JOIN wt_vendors v ON v.id=r.vendor_id WHERE v.status='approved' ORDER BY r.created DESC")->fetchAll();
   foreach ($rs as &$r) { $r['name'] = explode(' ', trim($r['name']))[0]; } unset($r);
   out(['vendors' => $vs, 'reviews' => $rs, 'photos' => photosOf(array_column($vs, 'id')), 'ext' => extOf(array_column($vs, 'id'), true), 'ads' => liveAds(), 'home' => homeUrls(),
@@ -559,8 +571,8 @@ case 'reset':
 case 'vendor_save':
   if (!$isPost) fail('Bad request.', 405);
   $u = need('vendor'); $f = vendorFields($b);
-  db()->prepare('UPDATE wt_vendors SET name=?,category=?,district=?,price=?,whatsapp=?,styles=?,about=?,fb=? WHERE user_id=?')
-    ->execute([$f['name'], $f['category'], $f['district'], $f['price'], $f['whatsapp'], $f['styles'], $f['about'], $f['fb'], $u['id']]);
+  db()->prepare('UPDATE wt_vendors SET name=?,category=?,district=?,price=?,whatsapp=?,styles=?,about=?,fb=?,packages=? WHERE user_id=?')
+    ->execute([$f['name'], $f['category'], $f['district'], $f['price'], $f['whatsapp'], $f['styles'], $f['about'], $f['fb'], $f['packages'], $u['id']]);
   out(['ok' => true, 'message' => 'Profile saved.']);
 
 case 'review_add':
