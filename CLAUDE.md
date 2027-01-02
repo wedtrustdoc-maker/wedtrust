@@ -98,3 +98,10 @@ confirmation links from there. Register `admin@x.lk` to get the admin page. Dele
 - The stages are listed in `content.js` (`WT.stages`) and, for saving, in `STAGES` in `api/index.php`. To add or rename a stage, change both lists with the same key.
 - A vendor picks the part of the day for each album photo on the dashboard ("Part of the day"). `journey()` in `index.html` shows one tagged photo per stage, taking turns between vendors. A stage with no tagged photo shows an empty frame that says vendor photos will show there.
 - Each stage lists categories; the number is how many live vendors are in that category, or "soon". Tapping one opens All vendors filtered to it.
+
+## Shoot locations (Jan 2027)
+- Built-in list: `LOC` in index.html. A location's key is its name in lower case with dashes (`slug()`); renaming a location breaks its tags unless you run `UPDATE wt_photos SET loc='new' WHERE loc='old'` (same for wt_locvids, wt_loccov).
+- Vendors tag album photos with a location (`wt_photos.loc`), add YouTube/Facebook links (`wt_locvids`), and can add a missing location (`wt_locs`, status pending until the admin approves or merges it; key 'u'+id).
+- Each location has a page: `#locations/<key>` (locDetail in index.html) with vendor photos, videos and who shot there.
+- Cover order: admin pick in `wt_loccov` (only when ok=1, "Permission confirmed"), then a tagged vendor photo, then `locphotos.js` (free-licence photos in img/loc), then a line drawing.
+- Never commit other photographers' photos to this public repo; upload them in the admin page after permission. List: docs/LOCATION-PHOTOS.md.
