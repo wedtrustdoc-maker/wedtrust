@@ -21,7 +21,7 @@ The test site uses a copy of your data, sends no emails to anyone and is locked 
    - Clone URL: the GitHub address of the wedtrust repository
    - Repository path: `wedtrust-test/site`
    - After it finishes: **Manage** → **Pull or Deploy** → change the branch to `new-wedding-look` → **Update from Remote**.
-3. **Do not press "Deploy HEAD Commit" here.** Deploy copies files onto the live site. The test site runs straight from this folder.
+3. **Never press "Deploy HEAD Commit" in the wedtrust-test repository.** The test site runs straight from this folder. (As a safety net, the deploy file now sends a deploy from a wedtrust-test folder into `wedtrust-test/not-deployed`, never to public_html.) Going live is always done from the live `wedtrust` repository.
 
 ## 4. Make the test address
 1. cPanel → **Domains** (or **Subdomains**) → create `test.wedtrust.lk`.
@@ -42,7 +42,12 @@ The test site uses a copy of your data, sends no emails to anyone and is locked 
 File Manager → `public_html/uploads` → **Copy** → to `wedtrust-test/site/uploads`. The test site now shows the same vendor photos.
 
 ## 7. Lock the test site with a password
-cPanel → **Directory Privacy** → `wedtrust-test/site` → tick **Password protect** → give it a name → create a user and password. Now only people with that password can open it, and Google can't index it.
+cPanel → **Directory Privacy** → choose the **`wedtrust-test`** folder (the one above `site`) → tick **Password protect** → give it a name → create a user and password. The lock covers `site` too, so only people with the password can open it and Google can't index it.
+
+Lock the `wedtrust-test` folder, not `site`. Locking `site` writes the password lines into the site's own `.htaccess`, which then blocks **Update from Remote** when the site files change. If you already locked `site`: Directory Privacy → `site` → untick Password protect → Save, then lock `wedtrust-test` instead.
+
+## Updating the test site later
+Git Version Control → wedtrust-test → Manage → Pull or Deploy → **Update from Remote** only.
 
 ## 8. Check on test.wedtrust.lk (phone and computer)
 1. Home page and the cover slideshow.

@@ -4,7 +4,7 @@ For a big change like the new look, try it on test.wedtrust.lk first: see `docs/
 
 0. Take a backup first: cPanel → Backup → download a Home Directory backup and the MySQL database backup. It takes a few minutes and lets you put everything back exactly.
 1. Merge the pull request on GitHub (Jay does this after checking).
-2. cPanel → Git Version Control → `wedtrust` → Manage → Pull or Deploy.
+2. cPanel → Git Version Control → the live `wedtrust` repository (never `wedtrust-test`) → Manage → Pull or Deploy.
 3. Press **Update from Remote**, then **Deploy HEAD Commit**.
 4. Open https://wedtrust.lk on a phone and on a computer. Check: home page, All vendors, one vendor page, planner, invitations, log in.
 
