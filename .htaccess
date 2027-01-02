@@ -32,5 +32,11 @@ Header always set Strict-Transport-Security "max-age=31536000"
 
 # Never serve database, log, backup or settings files, even if one is copied here by mistake
 <FilesMatch "(?i)\.(sqlite|sqlite3|db|sql|log|bak|old|orig|env|ini)$|^(wedtrust_)?config\.php$|^config\.sample\.php$">
+<IfModule mod_authz_core.c>
 Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+Order allow,deny
+Deny from all
+</IfModule>
 </FilesMatch>
