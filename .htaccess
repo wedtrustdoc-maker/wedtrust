@@ -20,3 +20,17 @@ ExpiresByType image/jpeg "access plus 7 days"
 ExpiresDefault "access plus 0 seconds"
 </FilesMatch>
 </IfModule>
+
+# Security headers for every page (added Jan 2027). They tell browsers to be strict; nothing on the site changes.
+<IfModule mod_headers.c>
+Header always set X-Content-Type-Options "nosniff"
+Header always set Referrer-Policy "strict-origin-when-cross-origin"
+Header always set X-Frame-Options "SAMEORIGIN"
+Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+Header always set Strict-Transport-Security "max-age=31536000"
+</IfModule>
+
+# Never serve database, log, backup or settings files, even if one is copied here by mistake
+<FilesMatch "(?i)\.(sqlite|sqlite3|db|sql|log|bak|old|orig|env|ini)$|^(wedtrust_)?config\.php$|^config\.sample\.php$">
+Require all denied
+</FilesMatch>

@@ -15,15 +15,17 @@ No framework and no build step. Three parts:
 | `.cpanel.yml` | Deploy script that cPanel runs. It copies files into `/home/wedtrust/public_html/`. |
 | `.htaccess` | Forces `https://wedtrust.lk` (no www, no http) and maps clean addresses to `page.php`. Also sets caching: photos for 7 days; pages, scripts and styles are checked on every visit. |
 | `page.php` | Serves `index.html` for `/vendor/<id>-<slug>`, `/vendors`, `/planner`, `/locations`, `/join`, `/legal` with that page's title, description, canonical and share preview, and builds `/sitemap.xml`. The front end routes from the path when there is no hash. |
-| `invite.js`, `invite.css` | Digital invitations for couples: `#invitations` (about), `#invite` (edit), `#guests` (guest list) and the slip list on `#admin`. Uses the helpers in `index.html`. After a change, raise `?v=` in `index.html` and `i.php`. |
+| `invite.js`, `invite.css` | Digital invitations for couples: `#invitations` (about), `#invite` (edit), `#guests` (guest list) and the slip list on `#admin`. Uses the helpers in `index.html`. After a change, raise `?v=` in `index.html` and `i.php`. The same goes for `theme.css?v=` and `content.js?v=` in `index.html`. |
 | `i.php` | The page a guest opens: `/i/<family token>`, `/i/p-<invitation token>` (couple's preview) and `/i/sample`. Sinhala, Tamil and English text is here. Never indexed. |
-| `robots.txt`, `img/` | Crawler rules (points to the sitemap) and the site photos. |
+| `theme.css` | **The look** (January 2027 "wedding stationery" design): colours, fonts, paper texture, buttons, cards, the trust line and the poruwa-to-homecoming journey. Loaded after the styles inside `index.html`, so its rules win. Change the look here first, not in `index.html`. |
+| `content.js` | **Site words in one place** (`window.WT`): home hero lines, the trust line, the journey title and the five stages with their categories. Change words here; `home()` in `index.html` reads them. |
+| `robots.txt`, `img/` | Crawler rules (points to the sitemap) and the site photos. `img/paper.webp` is the paper texture. |
 | `og-image.png`, `favicon.*`, `apple-touch-icon.png` | Share preview and site icons. |
 | `config.sample.php` | Template for the server settings file. |
 
 Data tables (all prefixed `wt_`): `wt_users` (role customer, vendor or admin), `wt_vendors`
 (status pending, approved or rejected; `logo`, `cover`, `fbok`), `wt_reviews` (one per couple
-per vendor, four 1–5 scores), `wt_photos` (vendor album, max 12), `wt_ext` (Facebook reviews,
+per vendor, four 1–5 scores), `wt_photos` (vendor album, max 12; `stage` = part of the wedding day: preshoot, setting, poruwa, wedding, homecoming or empty), `wt_ext` (Facebook reviews,
 max 10 per vendor, need admin approval), `wt_home` (files picked for the home slideshow, max 12), `wt_hits` (rate limiting), `wt_inv` (one invitation per couple; `plan` free, plus or full; `spent` counts deleted links that were already used), `wt_fam` (invited families, one link and reply each), `wt_slips` (payment slips), `wt_events` (site stats: daily totals per event, page, vendor and source; no personal data).
 
 Uploaded photos go to `public_html/uploads/v<vendorId>/` on the server. That folder is not in
@@ -36,7 +38,7 @@ git and must never be deleted by a deploy.
 - Every value from the API is untrusted text: always pass it through `esc()` before putting it in HTML.
 - The site supports light and dark mode (CSS variables in `:root`) and must fit every device, not only phones:
   check 320, 360, 768, 1024, 1366, 1920 and 2560 px wide after any UI change.
-- Home slideshow: `covers()` shows vendor photos picked on the admin page ("Show on home", `HS`), taking turns between
+- Home slideshow (the cover, first thing on the home page): `covers()` shows vendor photos picked on the admin page ("Show on home", `HS`), in a new random order on every visit, taking turns between
   vendors. With none picked it shows one photo per vendor. Tall photos are shown whole over a blurred copy.
 - **Never rewrite `index.html` whole.** It is 2 MB of mostly base64. Make targeted edits (exact string replacements) and run `node --check` on the extracted `<script>` afterwards.
 
@@ -83,4 +85,25 @@ confirmation links from there. Register `admin@x.lk` to get the admin page. Dele
 - Do not show stock photos or made-up numbers on real vendor profiles.
 - Site text says registration is free with no commission. If pricing changes, update the site text, the vendor messages and the legal page together.
 - Vendor names can be in Sinhala; keep UTF-8 everywhere.
-- Keep the existing look: burgundy `#560e1b`, gold `#e3bd6a` / `#c9a24d`, beige backgrounds, Cormorant Garamond headings, Jost body text.
+- Keep the look in `theme.css`: burgundy `#560e1b`, gold `#c9a24d` / `#8a6526`, paper `#f8f2e8` with `img/paper.webp`, Abhaya Libre headings (a Sri Lankan typeface with Sinhala), Pinyon Script for small hand-lettered touches, Jost body text, square 4 px corners, no colour gradients. Invitation designs (`invite.css`, `i.php`) keep their own Cormorant fonts.
+
+## Admin: cover slots, photo stages, 2-step login
+
+- **Cover slots:** `wt_home` has `ends` (0 = no end) and `note`. On the admin page, "Home cover slideshow" sets how long new covers run (7 to 90 days or no end) and a note such as who paid. `homeUrls()` leaves out ended covers, so they stop showing by themselves. Cover views and taps are counted per vendor as the `cov` and `covc` events and shown in the admin stats table.
+- **Photo stages:** the admin can set the part of the day on any vendor photo (`admin_photo`).
+- **2-step admin login:** an admin log in emails a 6-digit code (10 minutes, 5 tries); `login_code` finishes it. If email stops working and Jay is locked out, add `'admin_2fa' => false` to the server settings file to turn it off.
+
+## The poruwa-to-homecoming journey (home page)
+
+- The stages are listed in `content.js` (`WT.stages`) and, for saving, in `STAGES` in `api/index.php`. To add or rename a stage, change both lists with the same key.
+- A vendor picks the part of the day for each album photo on the dashboard ("Part of the day"). `journey()` in `index.html` shows one tagged photo per stage, taking turns between vendors. A stage with no tagged photo shows an empty frame that says vendor photos will show there.
+- Each stage lists categories; the number is how many live vendors are in that category, or "soon". Tapping one opens All vendors filtered to it.
+
+## Shoot locations (Jan 2027)
+- Built-in list: `LOC` in index.html. A location's key is its name in lower case with dashes (`slug()`); renaming a location breaks its tags unless you run `UPDATE wt_photos SET loc='new' WHERE loc='old'` (same for wt_locvids, wt_loccov).
+- Vendors tag album photos with a location (`wt_photos.loc`), add YouTube/Facebook links (`wt_locvids`), and can add a missing location (`wt_locs`, status pending until the admin approves or merges it; key 'u'+id).
+- Each location has a page: `#locations/<key>` (locDetail in index.html) with vendor photos, videos and who shot there.
+- Cover order: admin pick in `wt_loccov` (only when ok=1, "Permission confirmed"), then a tagged vendor photo, then `locphotos.js` (free-licence photos in img/loc), then a line drawing.
+- Never commit other photographers' photos to this public repo; upload them in the admin page after permission. List: docs/LOCATION-PHOTOS.md.
+- 11 real wedding covers are in img/loc/*-wedding.webp and locphotos.js with licence "Used with permission" (Jay confirmed permission on Jan 2, 2027). Never add another photographer's photo to the repo without his confirmation; he adds the rest in admin.
+- Admin → Location covers: filter (Needs a photo, Waiting for permission, Has a wedding photo), search, upload with instant preview, credit, admin-only source link (wt_loccov.src, https only), permission switch.
