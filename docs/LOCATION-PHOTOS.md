@@ -14,6 +14,9 @@ Photos from other photographers are **not** kept in this repository (it is publi
 | Worx | Ceylon Wedlock (watermark on the photo), posted by PreShoot Locations LK | https://www.facebook.com/preshootlocationslk/ (post of May 1, 2025, couple dancing by the plants) | Ask |
 | Garden of Ayden | Not named; small "Life" mark on the photo. Posted by PreShoot Locations LK | https://www.facebook.com/preshootlocationslk/ (post of March 6, 2025, couple under the white dome) | Ask |
 | Boutique 87 | Not named; small mark on the left edge. Posted by PreShoot Locations LK | https://www.facebook.com/preshootlocationslk/ (post of July 10, 2024, couple dancing in the brick ruins) | Ask |
+| Tintagel | Not named. Posted by the hotel's own page, Paradise Road Tintagel Colombo | https://www.facebook.com/ParadiseRoadTintagelColombo/photos (photo of September 7, 2026, couple by the black Mercedes) | Ask |
+
+Checked and no wedding photo on the place's own page yet: Maniumpathy (food and magazine covers only), Tamarind Tree Garden Resort (rooms and food only), Water's Edge (no page found).
 
 Most Sri Lankan pre-shoot and wedding photos are on photographers' Facebook and Instagram pages. Signed out, Facebook shows only a page's newest post and no photo pages. The Facebook page "PreShoot Locations LK" posts one location at a time with photographers' photos, and is a good place to look when signed in. The quickest way to fill the rest: ask the photographers you know for one photo per location, or ask vendors to tag their album photos (the dashboard asks "Where was this shot?" after each upload).
 
